@@ -1,0 +1,208 @@
+#nop 万安塔模块;
+
+/*
+加载模块用 load-module wat 命令。
+如果是在命令行输入，可以用短名称 LM wat 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module wat     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 wat[config] 变量，供模块使用。
+*/
+
+event.Define {task/EnterWAT}       {有参} {$MODULE} {进入万安塔。};
+event.Define {task/ExitWAT}        {有参} {$MODULE} {离开万安塔。};
+
+event.Define {task/GoUp}        {有参} {$MODULE} {上塔};
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 wat.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 wat.Start 和 wat.Stop 两个方法。;
+#var wat[META] {
+    {NAME}      {万安塔模块}
+    {DESC}      {本模块用来执行万安塔任务。}
+    {AUTHOR}    {夜逍遥}
+    {NOTE}      {Free To USE}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {wat.Init} {
+    #nop load-module 时提供的参数最终会保存到 $wat[config] 变量里，供插件使用。;
+    #var wat[config];
+    okLog wat 初始化中…;
+
+    event.Handle {task/EnterWAT}        {task/wat} {wat} {wat.EnterDungeon.notice};
+    event.Handle {task/ExitWAT}         {task/wat} {wat} {wat.LeaveDungeon.notice};
+
+    event.Handle {task/GoUp}            {task/wat} {wat} { wat.Go.UpLevel};
+
+   
+
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 wat.Start 后才会开始运行。;
+#nop wat.Start 方法会调用一次 wat.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {wat.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is wat.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {wat.timer} {wat.Test} 10;
+};
+
+#nop 纯模块也可以通过 wat.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 wat.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {wat.Pause} {
+    fight.heal.stop;
+    #untick {wat_zhandou_timer};
+    okLog wat 暂停运行。;
+};
+
+
+
+
+#alias {wat.EnterDungeon.notice} {
+  
+  
+ 
+    #if {"$gCurrentDungeon" == "万安塔"} {
+
+            #var hsz.npc.found {0};
+            #var char.HPSummarize.Echo {从不};
+            #var fight.currentJob {万安塔}
+            fight.prepare;
+            fight.exert.teji;
+            kill wushi;
+
+            wat.fight.check;
+
+    };
+        
+
+
+};
+
+
+#alias {wat.LeaveDungeon.notice} {
+        
+        #if {"$gPrevDungeon" == "万安塔"} {
+            char.UnmarkFight;
+            fight.heal.stop;
+            #untick {wat_zhandou_timer};
+            look;
+            #var char.HPSummarize.Echo {自动};
+            
+        };
+  
+  
+};
+
+
+#alias {wat.Go.UpLevel} {
+
+    sync.Wait {fight.prepare};
+    sync.Wait {up};
+    sync.Wait {wat.start.fight};
+};
+
+
+
+#ali {wat.start.fight} {
+    jiali 0;
+    sync.Wait {fight.heal.start};
+    look;
+
+    xtt.Tick {wat_zhandou_timer} {
+        fight.perform;
+    } 1;
+ 
+  };
+
+  #ali {hszt} {
+    #untick {wat_zhandou_timer};
+    fight.heal.stop;
+  
+  };
+
+  
+#alias wat.fight.check {
+    #class wat.fight.one open;    
+    #ACTION {^没有可以使用的对手。%*$} {    
+            look;
+            #local idx {};
+            #foreach {*gMapRoom[objs][]} {idx} {
+                #if { "$gMapRoom[objs][$idx][title]" == {番邦武士} } {
+                    #return;
+                };
+            };
+
+            okLog "敌人败了";
+            #untick {wat_zhandou_timer};
+            sync.Wait {fight.heal.stop};
+
+            sync.Wait {fight.prepare};
+            sync.Wait {fight.exert.teji};
+            #if {$gCurrentLevel < 4} {
+                #alias wat.GoUpToFight {event.Emit {task/GoUp}};
+                sync.Wait { fight.healall {sync.Wait {wat.GoUpToFight}} };
+            } {
+                sync.Wait {qiao luo};
+            };
+            
+          
+    };
+      
+   
+
+    #class wat.fight.one close;        
+}; 
+
+VAR {当前任务}      {gCurrentLevel}      {1};
+
+#ACTION {^万安塔%1层[万安塔副本] - [大元国] [副本]} {
+
+    #SWITCH {"%1"} {
+        #CASE {"一"} {#var gCurrentLevel {1}};
+        #CASE {"二"} {#var gCurrentLevel {2}};
+        #CASE {"三"} {#var gCurrentLevel {3}};
+        #CASE {"四"} {#var gCurrentLevel {4}};
+        #CASE {"五"} {#var gCurrentLevel {5}};
+        #CASE {"六"} {#var gCurrentLevel {6}};
+        #CASE {"七"} {#var gCurrentLevel {7}};
+
+        #DEFAULT {#var gCurrentLevel {1}};
+    };
+
+    okLog <124> 第$gCurrentLevel 层;
+    
+} {4.5};
+
+
+#action {^你进入了万安塔副本。$} {
+    char.MarkFight;
+    #local uuid {@uuid{}};
+
+    xtt.Tick {wat.check.timer} {
+
+        xtt.Send {#response R:accept-begin-$uuid;accept wushi;response R:accept-end-$uuid#};
+    } 2;
+
+   
+     #nop  sync.Wait {fight.exert.teji};
+    #nop  sync.Wait {kill wushi};
+    #nop  sync.Wait {look};
+     #nop sync.Wait {wat.start.fight};
+
+
+
+} {4.5};

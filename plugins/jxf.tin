@@ -1,0 +1,288 @@
+#nop 纪晓芙模块;
+
+/*
+加载模块用 load-module jxf 命令。
+如果是在命令行输入，可以用短名称 LM jxf 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module jxf     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 jxf[config] 变量，供模块使用。
+*/
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 jxf.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 jxf.Start 和 jxf.Stop 两个方法。;
+#var jxf[META] {
+    {NAME}      {纪晓芙模块}
+    {DESC}      {本模块用来执行纪晓芙任务。}
+    {AUTHOR}    {夜逍遥}
+    {NOTE}      {Free To USE}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {jxf.Init} {
+    #nop load-module 时提供的参数最终会保存到 $jxf[config] 变量里，供插件使用。;
+    #var jxf[config];
+    okLog jxf 初始化中…;
+
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 jxf.Start 后才会开始运行。;
+#nop jxf.Start 方法会调用一次 jxf.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {jxf.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is jxf.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {jxf.timer} {jxf.Test} 10;
+};
+
+#nop 纯模块也可以通过 jxf.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 jxf.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {jxf.Pause} {
+    okLog jxf 暂停运行。;
+};
+
+
+VAR {纪晓芙任务的行动口令} jxf.Password {};
+VAR {纪晓芙任务的对话记录} jxf.Talk     {};
+
+#alias {jxf.parse} {
+    #class jxf.parse open;
+
+    #action {┌─{(─)*}─┐$}  {jxf.parse.left}    {4};
+    #action {^ ┌─{(─)*}─┐} {jxf.parse.right}   {4};
+
+    #class jxf.parse close;
+};
+
+#alias {jxf.parse.left} {
+    #class jxf.parse.one open;
+
+    #var jxf.parse.line {};
+
+    #action {＜%*│$} {#cat jxf.parse.line {%%1}} {4};
+    #action {│%*│$} {#cat jxf.parse.line {%%1}} {4};
+
+    #action {└─{(─)*}─┘$} {
+        #list jxf.Talk add {甲: @str.Trim{$jxf.parse.line}};
+        #regexp {"@str.Trim{$jxf.parse.line}"} {%*:%*} {okLog <132>%0};
+        #class jxf.parse.one kill;
+    } {4};
+
+    #class jxf.parse.one close;
+};
+
+#alias {jxf.parse.right} {
+    #class jxf.parse.one open;
+
+    #var jxf.parse.line {};
+
+    #action {^ │%*＞} {#cat jxf.parse.line {%%1}} {4};
+    #action {^ │%*│} {#cat jxf.parse.line {%%1}} {4};
+
+    #action {^ └─{(─)*}─┘} {
+        #list jxf.Talk add {乙: @str.Trim{$jxf.parse.line}};
+        #regexp {"@str.Trim{$jxf.parse.line}"} {%*:%*} {okLog <132>%0};
+        
+        #class jxf.parse.one kill;
+    } {4};
+
+    #class jxf.parse.one close;
+};
+
+#action {^你刚刚把自己藏起来，立刻听到了脚步声。$} {
+    #var jxf.Talk {};
+    #var jxf.Password {0};
+    jxf.parse;
+    #var char.HPSummarize.Echo {从不};
+};
+
+#var jxf.npc1 {};
+#var jxf.npc2 {};
+
+
+#action {^[%S]$NPC和$NPC转身离去。$} {
+    #class jxf.parse kill;
+    okLog 他俩的对话记录如下：;
+    #local idx {};
+    #local pwd {0};
+    #loop 1 &jxf.Talk[] {idx} {
+        #local line {$jxf.Talk[$idx]};
+       
+        #nop okLog 检查一下是否是口令：$line;
+        #if {$pwd == 0} {
+            #REGEXP {$line} {{?!.*。$}%*:%*，%*} {#var pwd 1;#var jxf.Password &2，&3}
+        };
+        
+        infoLog $line;
+    };
+    okLog $jxf.Password;
+    okLog 你觉得哪一句更像是口令呢？;
+
+    okLog %1,%2,%3;
+
+    #var jxf.npc1 {%2};
+    #var jxf.npc2 {%3};
+    #var jxf.fight.status {0};
+
+    #var fight.currentJob {纪晓芙}
+    
+    sync.Wait {fight.prepare};
+    sync.Wait {fight.exert.teji};
+
+    sync.Wait {fight.healall {sync.Wait {jxf.leapdown}}};
+    #var char.HPSummarize.Echo {自动};
+
+
+};
+
+#alias jxf.leapdown {
+    leap down;
+    fight.heal.start;
+    #var jxf.fight.status {0};
+    #if {"$char[档案][门派]" == "星宿派"} {
+        yun dianhuo;
+    };
+
+    okLog <134> 纪晓芙，开始战斗;
+    xtt.Tick {jxf_timer} {
+        fight.perform;
+    } 2;
+
+    jxf.fight;
+};
+
+#action {^你跳了跳，可惜离%*的顶端还差一截。} {
+    clamber up;
+};
+ 
+#var jxf.fight.status {0};
+#alias jxf.fight {
+
+#class jxf.fight.one open;    
+    #action {^你战胜了%%1!} {
+
+        #var jxf.fight.status {1};
+        #show <169> %%1;
+        #local name  {%%1};
+        #local title {@default{%2;%*}};
+    
+        #local idx {};
+        #foreach {*gMapRoom[objs][]} {idx} {
+            #if { "$gMapRoom[objs][$idx][title]" == "$title" && "$gMapRoom[objs][$idx][name]" == "$name" } {
+                #show <123> {$gMapRoom[objs][$idx][id]};
+                #show <124> {$gMapRoom[objs][$idx]};
+                #send kill $gMapRoom[objs][$idx][id];
+            };
+        };
+    
+    };
+    
+   
+
+    #ACTION {^没有可以使用的对手。%*$} {
+
+        #if {$jxf.fight.status == 0} {
+            #return;
+        };
+
+        #if {"$char[HP][战斗中]" == "true"} {
+            #return;
+        };
+
+        fight.heal.stop;
+        #untick jxf_timer;
+        #var task_name {#0};
+        get silver from corpse;
+        get gold from corpse;
+        get silver from corpse 2;
+        get gold from corpse 2;
+        #class jxf.fight.one kill;
+        task.Finish 纪晓芙;
+        #var jxf.fight.status {0};
+    } {5};
+
+
+    #action {^$jxf.npc1死了。$} {
+        #var jxf.fight.status {1};
+        #if {"$char[HP][战斗中]" == "true"} {
+            #return;
+        };
+
+        get silver from corpse;
+        get gold from corpse;
+        get silver from corpse 2;
+        get gold from corpse 2;
+    };
+    #action {^$jxf.npc2死了。$} {
+        #var jxf.fight.status {1};
+        #if {"$char[HP][战斗中]" == "true"} {
+            #return;
+        };
+        get silver from corpse;
+        get gold from corpse;
+        get silver from corpse 2;
+        get gold from corpse 2;
+    };
+
+    #ACTION {^看起来$jxf.npc1想杀死你！} {
+
+        okLog  有人要杀人;
+        look;
+        #local title {@default{%2;%*}};
+    
+        #local idx {};
+        #foreach {*gMapRoom[objs][]} {idx} {
+            #if { "$gMapRoom[objs][$idx][title]" == "$title" && "$gMapRoom[objs][$idx][name]" == "$jxf.npc1" } {
+                #show <123> {$gMapRoom[objs][$idx][id]};
+                #show <124> {$gMapRoom[objs][$idx]};
+                #send kill $gMapRoom[objs][$idx][id];
+            };
+        };
+    } {5};
+    #ACTION {^看起来$jxf.npc2想杀死你！} {
+        #local title {@default{%2;%*}};
+        look;
+        #local idx {};
+        #foreach {*gMapRoom[objs][]} {idx} {
+            #if { "$gMapRoom[objs][$idx][title]" == "$title" && "$gMapRoom[objs][$idx][name]" == "$jxf.npc2" } {
+                #show <123> {$gMapRoom[objs][$idx][id]};
+                #show <124> {$gMapRoom[objs][$idx]};
+                #send kill $gMapRoom[objs][$idx][id];
+            };
+        };
+    } {5};
+
+#class jxf.fight.one close;    
+
+}
+
+
+#alias {jxfmm} {
+    say $jxf.Password;
+};
+
+
+#alias {jxf.stop} {
+    fight.heal.stop;
+    #untick jxf_timer;
+    #var task_name {};
+    #class jxf.fight.one kill;
+    task.Finish 纪晓芙;
+};
+
+#alias {jxf.fail} {
+    task.Update 纪晓芙 失败;
+};

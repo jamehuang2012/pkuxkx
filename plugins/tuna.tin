@@ -1,0 +1,130 @@
+#nop 万安塔模块;
+
+/*
+加载模块用 load-module tuna 命令。
+如果是在命令行输入，可以用短名称 LM tuna 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module tuna     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 tuna[config] 变量，供模块使用。
+*/
+
+
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 tuna.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 tuna.Start 和 tuna.Stop 两个方法。;
+#var tuna[META] {
+    {NAME}      {万安塔模块}
+    {DESC}      {本模块用来执行万安塔任务。}
+    {AUTHOR}    {夜逍遥}
+    {NOTE}      {Free To USE}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {tuna.Init} {
+    #nop load-module 时提供的参数最终会保存到 $tuna[config] 变量里，供插件使用。;
+    #var tuna[config];
+    okLog tuna 初始化中…;
+
+   
+
+   
+
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 tuna.Start 后才会开始运行。;
+#nop tuna.Start 方法会调用一次 tuna.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {tuna.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is tuna.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {tuna.timer} {tuna.Test} 10;
+};
+
+#nop 纯模块也可以通过 tuna.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 tuna.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {tuna.Pause} {
+    
+    #untick {tuna.timer};
+    okLog tuna 暂停运行。;
+};
+
+
+#alias {tuna.run} {
+    #tick {tuna.timer} {tuna.tuna} 1;
+};
+
+
+
+#alias {tuna.tuna} {
+    #local allow-recover {@default{%1;false}};
+
+    #if { @char.IsBusy{} } {
+        #return;
+    };
+
+    #if { $char[HP][食物] < 200 } {
+        eat $char[favorite][food];
+        eat baicai;
+        eat doufu;
+        eat dianxin;
+    };
+
+    #if { $char[HP][饮水] < 200 } {
+        eat $char[favorite][water];
+        drink;
+    };
+
+    #if { $char[HP][精神百分比] < 75 } {
+        yun regenerate;
+    };
+
+    #if ( $char[HP][气血百分比] < 75) {
+        yun recover;
+    };
+    
+    #else {
+        #local times {@math.Eval{($char[HP][精神百分比] - 75) * $char[HP][最大精神] / 100 / 25}};
+        #local times {@math.Min{$times;50}};
+        #if { @char.SkillLevel{基本剑法} < 75 } {
+            #nop study book for $times;
+        };
+
+        #if { @char.SkillLevel{兰花坲穴手} < 75 } {
+            #nop study mijue for $times;
+        };
+    };
+
+    #if { $char[HP][当前精力] > $char[HP][最大精力] * 2 - 11 } {
+        tuna 10;
+    };
+    #elseif { $char[HP][内力百分比] < 20 } {
+        sleep;
+    };
+    #elseif { $char[HP][当前精力] > 50 && $char[HP][精力百分比] > 20 } {
+        tuna max;
+    };
+    #elseif { $char[Skills][@char.GetJifaSkill{基本精力}][multiple] > 1.2 && $char[HP][精力百分比] < 80 } {
+        #if { @isTrue{$allow-recover} } {
+            yun recover;
+            tuna max;
+        };
+    };
+};
+
+#action {^你刚刚睡过一觉, 多睡对身体有害无益! $} {#delay 15 sleep};
+#action {^你的精力增加了$} {halt;study book for 20;sleep};
+

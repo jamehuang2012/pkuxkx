@@ -1,0 +1,67 @@
+#alias {dazuo.dazuo} {
+    #local allow-recover {@default{%1;false}};
+
+    #if { @char.IsBusy{} } {
+        #return;
+    };
+
+
+    
+    #local max_neili = 0;
+    #math {max_neili} {  $char[HP][内力上限] - 20 };
+
+    #if {$char[HP][最大内力] > $max_neili} {
+        #class dz_act kill;
+        #UNTICKER {dz};
+        RLM tune;
+        #return;
+    };
+
+    #if { $char[HP][食物] < 200 } {
+        eat $char[favorite][food];
+        eat liang;
+    
+    };
+
+    #if { $char[HP][饮水] < 200 } {
+        eat $char[favorite][water];
+        drink;
+    };
+
+    #if { $char[HP][精神百分比] < 75 } {
+        yun regenerate;
+    };
+    #else {
+        #local times {@math.Eval{($char[HP][精神百分比] - 75) * $char[HP][最大精神] / 100 / 25}};
+        #local times {@math.Min{$times;50}};
+        #if { @char.SkillLevel{基本剑法} < 75 } {
+            #nop study book for $times;
+        };
+
+        #if { @char.SkillLevel{兰花坲穴手} < 75 } {
+            #nop study mijue for $times;
+        };
+    };
+
+    #if { $char[HP][当前内力] > $char[HP][最大内力] * 2 - 11 } {
+        dazuo 10;
+    };
+    #elseif { $char[HP][气血百分比] < 2 && $char[HP][内力百分比] < 50 } {
+        sleep;
+    };
+    #elseif { $char[HP][当前气血] > 50 && $char[HP][气血百分比] > 20 } {
+        dazuo max;
+    };
+    #elseif { $char[Skills][@char.GetJifaSkill{基本内功}][multiple] > 1.2 && $char[HP][内力百分比] < 80 } {
+        #if { @isTrue{$allow-recover} } {
+            yun recover;
+            dazuo max;
+        };
+    };
+};
+
+#action {^你刚刚睡过一觉, 多睡对身体有害无益! } {#delay 15 sleep};
+#action {^你的内力增加了} {halt;sleep};
+
+hp -neili;
+#tick dz {dazuo.dazuo true} 1;

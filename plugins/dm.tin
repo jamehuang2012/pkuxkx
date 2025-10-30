@@ -1,0 +1,137 @@
+#nop 副本管理模块;
+
+/*
+本文件属于 PaoTin++ 的一部分
+===========
+PaoTin++ © 2020~2023 的所有版权均由担子炮(dzp <danzipao@gmail.com>) 享有并保留一切法律权利
+你可以在遵照 GPLv3 协议的基础之上使用、修改及重新分发本程序。
+===========
+*/
+
+#var dm[META] {
+    {NAME}      {DM}
+    {DESC}      {Dungeon Master}
+    {AUTHOR}    {Netpixy}
+    {NOTE}      {本文件属于 Netpixy's script}
+};
+
+
+VAR {当前任务}      {gCurrentTask}      {主站};
+VAR {上一个任务}    {gPrevTask}       {主站};
+
+
+event.Define {task/EnterTask}           {有参} {$MODULE} {进入任务 中。};
+event.Define {task/ExitTask}            {有参} {$MODULE} {离开任务。};
+event.Define {task/EnterTaskExercise}       {有参} {$MODULE} {进入打坐中。};
+event.Define {task/ExitTaskExercise}        {有参} {$MODULE} {离开打坐。};
+event.Define {task/EnterTaskRespirate}       {有参} {$MODULE} {进入吐纳机器};
+event.Define {task/ExitTaskRespirate}        {有参} {$MODULE} {离开吐纳机器。};
+event.Define {task/EnterTaskPractice}       {有参} {$MODULE} {进入联系，领悟机器人};
+event.Define {task/ExitTaskPractice}        {有参} {$MODULE} {退出练习，领悟武功机器人。};
+
+
+#alias {dm.Init} {
+    event.Handle {map/EnterDungeon}     {map/dm} {dm} {dm.EnterDungeon.notice};
+    event.Handle {map/LeaveDungeon}     {map/dm} {dm} {dm.LeaveDungeon.notice};
+    event.Handle {map/EnterDungeonIdle} {map/dm} {dm} {dm.EnterDungeon.notice idle};
+    event.Handle {map/LeaveDungeonIdle} {map/dm} {dm} {dm.LeaveDungeon.notice idle};
+
+    event.Handle {task/EnterTask}       {task/dm} {dm} {dm.EnterTask.notice};
+    event.Handle {task/ExitTask}        {task/dm} {dm} {dm.LeaveTask.notice};
+
+    
+    event.Handle {task/EnterTaskExercise}       {task/dm} {dm} {dm.EnterTask.notice dazuo};
+    event.Handle {task/ExitTaskExercise}        {task/dm} {dm} {dm.LeaveTask.notice dazuo};
+};
+
+
+
+#alias {dm.EnterDungeon.notice} {
+    #if { "%1" == "idle" } {
+        #nop 万安塔进入的时候会丢失 GMCP 战斗标志。;
+        #if { "$gCurrentDungeon" == "万安塔" } {char.MarkFight};
+
+        #if { "$gCurrentDungeon" == "韩世忠任务" } {
+           
+            event.Emit {task/EnterHsz};
+        };
+        #elseif { "$gCurrentDungeon" == "剑心居" } {
+            fight.exert.teji;
+            #alias {dm.exert.fsk} {
+                #var gCurrentTask {满技能};
+                fsk.Start;
+                fsk.skill.check;
+                fsk.run;
+            };
+            
+            sync.Wait {fight.healall {sync.Wait {dm.exert.fsk}}}; 
+           
+        };
+    };
+    #else {
+        #if { "$gCurrentDungeon" == "万安塔" } {
+            okLog <139> 進入萬安塔，請注意!;
+            event.Emit {task/EnterWAT};
+        };
+    };
+   
+};
+
+#alias {dm.LeaveDungeon.notice} {
+    char.UnmarkFight;
+    #if { "%1" == "idle" } {
+        okLog 你离开了「$gPrevDungeon」，该回去了。;
+        #if {"$gPrevDungeon" == "韩世忠任务"} {
+            event.Emit {task/ExitHsz};
+        };
+        #elseif { "$gPrevDungeon" == "剑心居" } {
+            fsk.Stop;
+        };
+        #elseif {"$gPrevDungeon" == "万安塔"} {
+            wat.Stop;
+        };
+
+    };
+ 
+};
+
+
+#alias {dm.EnterTask.notice} {
+
+     okLog <132> 当前任务$gCurrentTask;    
+     #if {"$gCurrentTask" == "打坐" } {
+
+     };
+     #elseif {"$gCurrentTask" == "吐纳"} {
+
+     };
+     #elseif {"$gCurrentTask" == "满技能"} {
+
+     };
+};
+
+#alias {dm.LeaveTask.notice} {
+   okLog <139> 前一个任务$gPrevTask;     
+   #if {"$gPrevTask" == "满技能"} {
+        okLog $gPrevTask;
+        fsk.Stop;
+        dazuo.Start;
+        dazuo.Execute;
+   };
+   #elseif {"$gPrevTask" == "打坐"} {
+       
+        okLog $gPrevTask;
+        dazuo.Stop;
+        tuna.Start;
+        tuna.run;
+   };
+   #elseif {"$gPrevTask" == "吐纳"} {
+        okLog $gPrevTask;
+   };
+};
+
+
+#alias dm.test {
+    okLog Emit event;
+    event.Emit {task/ExitTask};
+};

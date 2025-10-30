@@ -1,0 +1,349 @@
+#nop  基本路径;
+
+#alias {hhba-xx} {
+
+    sheshui;
+    busy.Wait {
+        w;
+        l jingji lin;
+        busy.Wait {
+            sw;se;w;sw;se;wd;
+        };
+
+    };
+
+};
+
+#alias {xx-hhba} {
+   eu;nw;ne;e;nw;ne;
+   busy.Wait {
+    e;
+    busy.Wait {sheshui};
+   };
+}
+
+#alias {xhmz-xhab} {
+    ne;nw;n;w;s;se;e;
+};
+
+#alias {xhab-xhmz} {
+    w;nw;n;e;sw;se;
+};
+
+#func {toLong} {
+ 
+    #SWITCH {"%1"} {
+        #CASE {"yz"} {#return yangzhou};
+        #CASE {"sz"} {#return suzhou};
+        #CASE {"yd"} {#return yandang};
+        #CASE {"la"} {#return linan};
+        #CASE {"gz"} {#return guangzhou};
+        #CASE {"fz"} {#return fuzhou};
+        #CASE {"mz"} {#return mingzhou};
+        #CASE {"cz"} {#return chaozhou};
+        #CASE {"hzf"} {#return huzhou};
+        #CASE {"gy"} {#return guiyun};
+        #CASE {"nsl"} {#return nanshaolin};
+        #CASE {"sls"} {#return shaolinsi};
+        #CASE {"jx"} {#return jiaxing};
+        #CASE {"yy"} {#return yueyang};
+        #CASE {"nc"} {#return nanchang};
+        #CASE {"tg"} {#return tongguan};
+        #CASE {"qz"} {#return quanzhou};
+        #CASE {"yx"} {#return yixing};
+        #CASE {"jk"} {#return jiankang};
+        #CASE {"jn"} {#return jianning};
+        #CASE {"yfm"} {#return yuewang};
+        #CASE {"zj"} {#return zhenjiang};
+        #CASE {"jz"} {#return jiangzhou};
+        #CASE {"qf"} {#return qufu};
+        #CASE {"wd"} {#return wudang};
+        #CASE {"lx"} {#return lingxiao};
+        #CASE {"dls"} {#return dalunsi};
+        #CASE {"lz"}  {#return lanzhou};
+        #CASE {"xy"}  {#return xiangyang};  
+        #CASE {"ry"} {#return riyue}; 
+        #CASE {"tgz"} {#return tongguan};
+        #CASE {"bj"} {#return beijing};
+        #DEFAULT {#return %1};
+    };
+
+};
+
+
+#alias {gt} {
+    
+    #if {"%1" == ""} {
+        okLog {使用方法: gt yangzhou};
+        #return;
+    };
+
+    map.area.check;
+    look;
+    #LOCAL {addr} {@toLong{%1}};
+
+    #SWITCH {"$addr"} {
+        #CASE {"yangzhou"}  {xy 扬州的中央广场};
+        #CASE {"xingxiu"}   {xiaoyao.GotoThen 星宿 {hhba-xx};};
+        #CASE {"emei"}      {xy 峨嵋的山门};
+        #CASE {"wudang"}    {xy 武当};
+        #CASE {"zanpu"}     {xy 赞普};
+        #CASE {"lingzhou"}  {xy 灵州};
+        #CASE {"beijing"}   {xy 北京};
+        #CASE {"chengdu"}   {xy 成都};
+        #CASE {"changan"}   {xy 长安};
+        #CASE {"guangzhou"} {xy 广州};
+        #CASE {"linan"}     {xy 临安};
+        #CASE {"fuzhou"}    {xy 福州};
+        #CASE {"xiangyang"} {xy 襄阳};
+        #CASE {"minzhong"}  {xy 闽中};
+        #CASE {"chaozhou"}  {xy 潮州};
+        #CASE {"guiyun"}    {xy 归云庄};
+        #CASE {"quanzhou"}  {xy 泉州};
+        #CASE {"quanzhen"}  {xy 全真};
+        #CASE {"huashan"}   {xy 华山};
+        #CASE {"shaolin"}   {xy 少林};
+        #CASE {"taohua"}    {
+            #ali toTaohua {
+                n;n;
+                #if {"$char[档案][门派]" == "桃花岛"} {
+                    ride diao;
+                } {
+                    enter;
+                };
+            };
+            xiaoyao.GotoThen 明州 {toTaohua};
+        };
+        #CASE {"baituo"}    {xy 白驼山};
+        #CASE {"gumu"}      {xy 古墓};
+        #CASE {"huanghe"}   {xy 黄河};
+        #CASE {"dali"}      {xy 大理城};
+        #CASE {"dalisi"}    {xy 大理寺};
+        #CASE {"tianlongshi"} {xy 天龙寺};
+        #CASE {"lingxiao"}  {xy 凌霄城};
+        #CASE {"dalunsi"}   {xy 大轮寺的大轮寺山门};
+        #CASE {"jiaxing"}   {xy 嘉兴};
+        #CASE {"suzhou"}    {xy 苏州};
+        #CASE {"lanzhou"}   {xy 兰州};
+        #CASE {"mingzhou"}  {xy 明州};
+        #CASE {"huzhou"}    {xy 湖州};
+        #CASE {"yueyang"}   {xy 岳阳的城中心};
+        #CASE {"murong"}    {xy 慕容};
+        #CASE {"nanchang"}  {xy 南昌};
+        #CASE {"yandang"}   {xy 雁荡山};
+        #CASE {"tongguan"}  {xy 铜官山};
+        #CASE {"yixing"}    {xy 义兴};  
+        #CASE {"jianning"}  {xy 建宁};
+        #CASE {"jiankang"}  {xy 建康};
+        #CASE {"yuewang"}   {xy 岳王};
+        #CASE {"zhenjiang"} {xy 镇江};
+        #CASE {"xihu"}      {xiaoyao.GotoThen 西湖 {xhmz-xhab};};
+        #CASE {"huangzhong"}    {xy 湟中的湟中中心};
+        #CASE {"jiangzhou"} {xy 江州};
+        #CASE {"changsha"}  {xy 长沙};
+        #CASE {"dengzhou"}  {xy 登州};
+        #CASE {"yuzhou"}    {xy 渝州};
+        #CASE {"xinyang"}   {xy 信阳};
+        #CASE {"luoyang"}   {xy 洛阳};
+        #CASE {"datong"}    {xy 大同};
+        #CASE {"kunming"}   {xy 昆明};
+        #CASE {"xuzhou"}    {xy 徐州};
+        #CASE {"weihai"}    {xy 威海卫};
+        #CASE {"qingzhou"}  {xy 青州};
+        #CASE {"qufu"}      {xy 曲阜};
+        #CASE {"handan"}    {xy 邯郸};
+        #CASE {"haozhou"}   {xy 濠州};
+        #CASE {"qingchen"}  {xy 青城};
+        #CASE {"qinzhou“}   {xy 秦州};
+        #CASE {"nanshaolin"} {xy 南少林};
+        #CASE {"shaolinsi"} {xy 少林寺};
+        #CASE {"riyue"} {xy 日月神教};
+        #CASE {"hsz"} {gt-hsz};
+        #CASE {"lcf"} {gt-lcf};
+        #CASE {"jxf"} {gt-jxf};
+        #CASE {"mzj"} {gt-mzj};
+
+        #DEFAULT {
+            okLog {"地名没找到，清检查或者增加地名"};
+            unset brief
+        };
+    };
+
+};
+
+
+
+
+#alias {gt-xx} {
+    xiaoyao.GotoThen 星宿 {hhba-xx};
+};
+
+#ALIAS {gt-mrf} {
+    map.area.check;
+    xiaoyao.GotoThen  苏州的沧浪亭 {s;s;ne}
+} {5};
+
+
+#ALIAS {gt-hsz} {
+    map.area.check;
+    xiaoyao.GotoThen 临安府的大理寺 {e;e;n;enter;n}
+} {5};
+
+#alias {gt-lcf} {
+    map.area.check;
+    xiaoyao.GotoThen 归云庄 {enter;nu;nu;e;e;}
+};
+
+#ALIAS {gt-yz} {
+    xiaoyao.Goto 扬州的中央广场;
+} {5};
+
+#ALIAS {gt-jxf} {
+    map.area.check;
+    #alias tojxf {w;w;w;w;nw;w;nw;wu;act zuan to mao wu};
+    xiaoyao.GotoThen {扬州的中央广场} {tojxf};
+
+} {5};
+
+#alias {gt-mzj} {
+    map.area.check;
+    #alias tomzj {w;w;w};
+    xiaoyao.GotoThen {建康府南城的朝阳门} {tomzj};
+
+};
+
+
+#alias {hsz-jxf} {
+    #alias tojxf {w;w;w;w;nw;w;nw;wu;act zuan to mao wu};
+    #path load {s;out;s;w;w;map.area.check;look;xiaoyao.GotoThen {扬州的中央广场} {tojxf}};
+    #path run 0.5;
+};
+
+#alias {jxf-hsz} {
+    #path load {out;ed;se;e;se;e;e;e;e;map.area.check;look;xiaoyao.GotoThen 临安府的大理寺 {e;e;n;enter;n}};
+    #path run 0.5;
+    
+};
+
+
+#alias {lcf-%S} {
+    #local tmp {};
+
+    #var tmp %0;
+ 
+    #replace tmp {lcf-} {pozhen_};
+
+  
+    node walk $tmp;
+
+} 9;
+#alias {%S-lcf} {
+    #local tmp {%0};
+    #replace tmp {-lcf} {_pozhen};
+    node walk $tmp;
+
+} 9;
+
+
+#alias {baiz} {ask girl about 拜庄;enter boat};
+
+#ALIAS {meizhuang} {knock gate 4;knock gate 2;knock gate 5;knock gate 3};
+
+#alias {yy-ty} {s;s;s;sd;su;s;nw;nw;w;w;};
+#alias {ty-yy} {e;e;se;se;n;nd;nu;n;n;n;};
+#alias {heizhao} {s;e;n;w;s;s;w;out};
+#alias {yinggu} {e;n;w;s;s};
+
+#alias {mantuow} {w;n;w;s;s;e;e;w;w};
+#alias {mantuoe} {e;s;n;w;n;n;e;s;e};
+
+
+
+
+#alias gt-back {
+    okLog <157>回去交任务;
+    event.HandleOnce {map/GotNodeInfo} {map/back} {map} {map.area.goback};
+
+}
+
+#ALIAS {gt-cancel} {
+    event.UnHandle {map/GotNodeInfo} {map/back};
+} {5};
+
+#ALIAS {map.area.goback} {
+    okLog <157>回去交任务;
+    gt-mrf
+} {5};
+
+
+#alias walkTo {};
+#alias {path.GotoWhen} {
+   
+    #local target %1;
+
+
+    #if {"$1" == ""} {
+        okLog 格式 path.WalkWhen {地点} {回调函数 Option};
+    };
+
+
+    #if {"%2" != ""} {
+
+    };
+
+    #REGEXP {%1} {建康府} {
+        #var target 建康府;
+        #alias xiaoyao.walk {xiaoyao.Goto {建康府}}
+    } {
+
+        #REGEXP {%1} {桃花岛} {
+            #alias xiaoyao.walk {xiaoyao.GotoThen {明州} {n;n;
+            #if {"$char[档案][门派]" == "桃花岛"} {
+                ride diao;
+            } {
+                enter
+            };
+           
+        
+        }}
+        } {
+            #if {"%1" == "桃源"} {
+                #alias xiaoyao.walk {xiaoyao.Goto {岳阳的城中心}}
+            } {
+                #alias xiaoyao.walk {xiaoyao.Goto {%1}}
+            }
+            
+        }
+
+    }
+};
+
+
+#action {^丑雕神情冷漠地拦住了你的去路。$} {
+    ask diao about 独孤求败;
+    
+};
+
+
+#action {^王府亲兵大声喝道：「哪里来的刁民，胆敢擅闯王府？」$} {
+    drop tongxingling;
+    ask qin bingtou about 自立为王;
+};
+
+
+#action {^家丁说道：「这里是私人场所，不接待外来游客」$} {
+    say 红花老祖本姓朱 为救苍生下凡来;
+};
+
+#ACTION {^中年道长拦住你说道：后面是本派重地，你不是武当弟子，此去多有不便，请留步。$} {
+    kill zhongnian daozhang;
+} {5};
+
+
+
+#ALIAS {gomz} {knock gate 4;knock gate 2;knock gate 5;knock gate 3};
+
+#ALIAS baituo {n;w;ask qian yankai about 白驼山;give 1 gold to qian yankai};
+
+#ALIAS baituob {nw;s;ask zhang tiejiang about 扬州;e;s};
+#ALIAS andao {enter shudong;say 天堂有路你不走呀;d};

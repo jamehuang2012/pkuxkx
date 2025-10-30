@@ -1,0 +1,615 @@
+#nop vim: set filetype=tt:;
+
+/*
+本文件属于 PaoTin++ 的一部分。
+PaoTin++ © 2020~2023 的所有版权均由担子炮(dzp <danzipao@gmail.com>) 享有并保留一切法律权利
+你可以在遵照 GPLv3 协议的基础之上使用、修改及重新分发本程序。
+*/
+
+#var task[META] {
+    {NAME}      {任务管理模块}
+    {DESC}      {管理任务的接取，交还。}
+    {AUTHOR}    {夜逍遥}
+   
+};
+
+#nop master 发放任务的NPC, area 地区， room 
+
+#var gTaskState {
+    {慕容仆人}     {{area}{} {room}{}    {stage}{} {master}{pu ren}         {location}{茶馆}                           {time}{}}
+    {偷学}          {{area}{} {room}{}    {stage}{} {master}{murong fu}      {location}{茶馆}                         {time}{}}
+    {纪晓芙}       {{area}{} {room}{}    {stage}{} {master}{ji xiaofu}      {location}{舜耕山}                         {time}{}}
+    {韩世忠}       {{area}{} {room}{}    {stage}{} {master}{han shizhong}   {location}{大厅}                            {time}{}}
+    {萧峰}         {{area}{} {room}{}    {stage}{} {master}{xiao feng}      {location}{望星楼二层}                      {time}{}}
+    {破阵}         {{area}{} {room}{}    {stage}{} {master}{lu chengfeng}   {location}{大厅}                            {time}{}}
+    {天珠}         {{area}{} {room}{}    {stage}{} {master}{lianhuasheng dashi}   {location}{珠都巴殿}                            {time}{}}
+
+   
+};
+
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {task.Init} {
+    #nop load-module 时提供的参数最终会保存到 $task[config] 变量里，供插件使用。;
+    #var task[config];
+    okLog 任务管理 初始化中…;
+
+    dm.Init;
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 task.Start 后才会开始运行。;
+#nop task.Start 方法会调用一次 task.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {task.Run} {
+  
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    xtt.Tick {task.timer} {task.Check} 2;
+};
+
+
+#nop 纯模块也可以通过 task.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 task.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {task.Pause} {
+    okLog task 暂停运行。;
+};
+
+
+#alias {task.Create} {
+    task.Update %1 初始 %2 %3;
+};
+
+#alias {task.Finish} {
+    #nop okLog 完成任务 %1;
+    task.Update %1 完成
+};
+
+#alias {task.Clear} {
+    task.Update %1 未接
+}
+#nop  状态{初始，完成，失败};
+#nop  Update 任务信息{任务名称,状态，区域，房间，};
+#alias {task.Update} {
+
+    #if {"%1" != ""  && "%2" != ""} {
+
+        #nop okLog %1 %2;
+        
+        #if {&gTaskState[%1][] > 0} {
+            #var gTaskState[%1][stage]  {%2};
+            #var gTaskState[%1][time]  {@time.FormatNow{}};
+        }
+
+    } {
+        okLog {使用方法: task.Update <任务名称> <状态>};
+    };
+
+    #if {&gTaskState[%1][] > 0 && "%3" != ""} {
+        #var gTaskState[%1][area]  %3;
+    };
+
+    #if {&gTaskState[%1][] > 0 && "%4" != ""} {
+        #var gTaskState[%1][room]  %4;
+    };
+
+
+}
+
+#alias {task.Check} {
+    #local idx {};
+
+    #if {"$gTaskState[慕容仆人][stage]" == "完成"} {
+        #if {"$gTaskState[慕容仆人][location]" == "$gMapRoom[name]"} {
+           #nop  #send {give xin to pu ren};
+           #foreach {*gMapRoom[objs][]} {idx} {
+               #if { "$gMapRoom[objs][$idx][name]" == "仆人" && "$gMapRoom[objs][$idx][title]" == "姑苏慕容"} {
+                #send {give xin to pu ren};
+               };
+           };
+
+        };
+
+    };
+    #elseif {"$gTaskState[慕容仆人][stage]" == "失败"} {
+        #if {"$gTaskState[慕容仆人][location]" == "$gMapRoom[name]"} {
+            #nop #send {ask pu ren about fail};
+            #foreach {*gMapRoom[objs][]} {idx} {
+                #if { "$gMapRoom[objs][$idx][name]" == "仆人" && "$gMapRoom[objs][$idx][title]" == "姑苏慕容"} {
+                    #send {ask pu ren about fail};
+                };
+            };
+        };        
+    };
+
+    #if {"$gTaskState[偷学][stage]" == "完成"} {
+        #if {"$gTaskState[偷学][location]" == "$gMapRoom[name]"} {
+            #send {ask fu about finish};
+        };
+    };
+    #elseif {"$gTaskState[偷学][stage]" == "失败"} {
+        #if {"$gTaskState[偷学][location]" == "$gMapRoom[name]"} {
+            #send {ask fu about finish};
+        };
+    };
+
+
+    #if {"$gTaskState[纪晓芙][stage]" == "完成"} {
+        #if {"$gTaskState[纪晓芙][location]" == "$gMapRoom[name]"} {
+            #foreach {*gMapRoom[objs][]} {idx} {
+                #if { "$gMapRoom[objs][$idx][name]" == "茅屋"} {
+                    jxfmm;
+                };
+            };
+        };
+    };
+    #elseif {"$gTaskState[纪晓芙][stage]" == "失败"} {
+        #if {"$gTaskState[纪晓芙][location]" == "$gMapRoom[name]"} {
+            #foreach {*gMapRoom[objs][]} {idx} {
+                #if { "$gMapRoom[objs][$idx][name]" == "茅屋"} {
+                    #send {ask ji about fail};
+                };
+            };
+            
+        };
+    };
+
+
+    #if {"$gTaskState[韩世忠][stage]" == "完成"} {
+        #if {"$gTaskState[韩世忠][location]" == "$gMapRoom[name]"} {
+            
+            #foreach {*gMapRoom[objs][]} {idx} {
+                #if { "$gMapRoom[objs][$idx][name]" == "韩世忠" && "$gMapRoom[objs][$idx][title]" == "蕲王"} {
+                    #send {ask han about finish};
+                };
+            };
+
+        }
+    };
+    #elseif {"$gTaskState[韩世忠][stage]" == "失败"} {
+        #if {"$gTaskState[韩世忠][location]" == "$gMapRoom[name]"} {
+            
+            #foreach {*gMapRoom[objs][]} {idx} {
+                #if { "$gMapRoom[objs][$idx][name]" == "韩世忠" && "$gMapRoom[objs][$idx][title]" == "蕲王"} {
+                    #send {ask han about fail};
+                };
+            };
+        }
+    };
+
+
+    #if {"$gTaskState[破阵][stage]" == "完成"} {
+        #if {"$gTaskState[破阵][location]" == "$gMapRoom[name]"} {
+            #send {ask lu about 破阵奖励};
+            #if {$char[HP][气血健康度] < 80} {
+                gf bosss;
+                #delay 2 {#delay 2 {yun recover}};
+            };
+            
+        }
+    };
+    #elseif {"$gTaskState[破阵][stage]" == "失败"} {
+        #if {"$gTaskState[破阵][location]" == "$gMapRoom[name]"} {
+            #send {ask lu about 破阵失败};
+        }
+    };  
+
+    #if {"$gTaskState[天珠][stage]" == "完成"} {
+        #if {"$gTaskState[天珠][location]" == "$gMapRoom[name]"} {
+            #send {give tian zhu to dashi};
+          
+            
+        }
+    };
+    #elseif {"$gTaskState[天珠][stage]" == "失败"} {
+        #if {"$gTaskState[天珠][location]" == "$gMapRoom[name]"} {
+            #send {ask dashi about fail};
+        }
+    };  
+
+}
+
+
+
+#nop walk alias;
+
+#func task.location.Filter {
+   
+    #if {"%1" == "梅庄"} {
+        #return 1;
+    };
+    #elseif {"%1" == "紫禁城"} {
+        #return 1;
+    };
+    #elseif {"%1" == "天坛"} {
+        #return 1;
+    };
+    #elseif {"%1" == "无量山"} {
+        #return 1;
+    };
+    #elseif {"%1" == "长安"} {
+        #if ("%2" == "太学学堂") {
+            #return 1;
+        };
+        #else {
+            #return 0;
+        };
+    };
+    #elseif {"%1" == "姑苏慕容"} {
+        #if ("%2" == "云锦阁") {
+            #return 1;
+        };
+        #elseif {"%2" == "工具房"} {
+            #return 1;
+        };
+        #else {
+            #return 0;
+        };       
+    };
+    #else {
+        #return 0;
+    };
+
+};
+
+#alias xiaoyao.Map.Walk {};
+
+#alias task.BuildPath {
+    #local node {%1};
+    #local room {%2};
+
+
+    #if {"$node" == "桃源"} {
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {岳阳的城中心} {yy-ty;unset brief}}
+    };
+    #elseif  {"$node" == "桃花岛"} {
+
+        #ali toTaohua {
+            n;n;
+            #if {"$char[档案][门派]" == "桃花岛"} {
+                ride diao;
+            } {
+                enter;
+            };
+            unset brief;
+        };
+
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {明州} {toTaohua}};
+    };
+    #elseif  {"$node" == "杭州提督府"} {
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {临安府的大理寺} {hz_tdf;unset brief}}
+    };    
+    #elseif  {"$node" == "建康府北城"} {
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {建康府北城的神策门} {unset brief}}
+    };    
+    #elseif  {"$node" == "建康府南城"} {
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {建康府南城的朝阳门} {unset brief}}
+    };    
+    #elseif {"$node" == "苏州"} {
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {苏州的沧浪亭} {unset brief}};
+    };   
+    #elseif {"$node" == "康亲王府"} {
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {北京德胜门} {se;s;s;s;se;s;s;unset brief}}
+    };     
+    #elseif {"$node" == "江州"} {
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {江州的中央广场} {unset brief}};
+        
+    };
+    #elseif {"$node" == "岳阳"} {
+        
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {岳阳的城中心} {unset brief}};
+    };
+    #else {
+        #alias xiaoyao.Map.Walk {set brief 3;xiaoyao.GotoThen {%1} {unset brief}}
+    };
+};
+
+#nop  韩式忠任务;
+
+
+#var hsz.asked {0};
+#alias hsz.askjob {
+    #class hsz.askjob open;
+   
+    #line oneshot #action {^你向韩世忠打听有关『job』的消息。%*$} {
+        #var hsz.asked {1};
+    };
+
+    #ACTION {^韩世忠说道：「你先下去休息休息吧。」$} {
+        #var hsz.asked {0};
+        #class hsz.askjob kill;
+    } {5};
+
+    #action {^韩世忠说道：「我听说有一群异族奸细在%%1的%%2附近出没，你{带上我的兵符，|}去打探(datan)一下，必须要留下一两个奸细，给他们一个教训。」%*$} {
+        
+        #if { $hsz.asked == 0 } {
+            #return;
+        };
+
+        prompt.Set {{job}{<169> 韩世忠}};
+        prompt.Set {{area}{%%1}};
+        prompt.Set {{room}{%%2}};
+        #alias lmm {lm %%2};
+        #class hsz.askjob kill;
+    
+        
+        #if {@task.location.Filter{{%%1} {%%2}} == 1} {
+            prompt.Set {{job}{}};
+            prompt.Set {{area}{}};
+            prompt.Set {{room}{}};
+            #delay 1 {ask han about fail};
+            #return;
+        };
+
+        hsz.Start;
+        task.BuildPath {%%1};
+    
+        task.Create {韩世忠} {%%1} {%%2};
+        #path load {s;out;s;w;w;map.area.check;look;xiaoyao.Map.Walk};
+        #path run 0.5;
+
+    };
+
+
+    
+    #var hsz.asked {0};
+    xtt.Send {ask han about job};
+    xtt.Send {response R:askjob-end};
+    #action {^系统回馈：R:askjob-end$} {
+        #class hsz.askjob kill;
+    };
+
+    #class hsz.askjob close;
+
+};
+
+
+#action {^你向莲花生大士打听有关『fail』的消息。%*\n莲花生大士说道：「顺其自然。」$} {
+    task.Clear 天珠;
+    tianzhu.Stop;
+};
+
+
+#ACTION {^你向韩世忠打听有关『finish』的消息。%*\n韩世忠说道：「很好。%*小子，辛苦你了！」%*$} {
+    task.Clear 韩世忠;
+    hsz.Stop;
+} {5};
+
+#ACTION {^你向韩世忠打听有关『finish』的消息。%*\n韩世忠说道：「奸细已经被剿灭了，那你下去吧，下次再来。」%*$} {
+    task.Clear 韩世忠;
+    hsz.Stop;
+} {5};
+
+#ACTION {^你向韩世忠打听有关『finish』的消息。%*\n韩世忠说道：「奸细很狡猾，虽然没除尽，不过也不错了。」%*$} {
+    task.Clear 韩世忠;
+    hsz.Stop;
+} {5};
+
+#ACTION {^你向韩世忠打听有关『fail』的消息。%*\n韩世忠叹了口气，说道：「好吧，这也是有些难为你了。」%*$} {
+    task.Clear 韩世忠;
+    hsz.Stop;
+} {5};
+
+
+#nop  破阵任务;
+#var pozhen.asked {0};
+#alias {pozhen.askjob} {
+    #class pozhen.askjob open;
+   
+    #line oneshot #action {^你向陆乘风打听有关『{pozhen|破阵}』的消息。$} {
+       
+        #var pozhen.asked {1};
+    };
+
+    #ACTION {^你对陆乘风道：“听闻近来有人冒名桃花岛弟子布下迷阵行恶，我愿代劳除去此獠。%*\n陆乘风说道：「你请稍等片刻再来吧。」%*$} {
+        okLog <134> 等会再来;
+        #var pozhen.asked {0};
+        #class pozhen.askjob kill;
+    } {5};
+
+    #action {^你对陆乘风道：%s“听闻近来有人冒名桃花岛弟子在%%1的%%2布下迷阵行恶，我愿代劳除去此獠。”%*\n陆乘风说道：「好吧，这件事就交给你了。」%*$} {
+        
+        #if { $pozhen.asked == 0 } {
+            #return;
+        };
+
+        prompt.Set {{job}{<169> 破阵}};
+        prompt.Set {{area}{%%1}};
+        prompt.Set {{room}{%%2}};
+        #alias lmm {lm %%2};
+       
+    
+        
+        #if {@task.location.Filter{{%%1} {%%2}} == 1} {
+            prompt.Set {{job}{}};
+            prompt.Set {{area}{}};
+            prompt.Set {{room}{}};
+            #delay 1 {ask han about fail};
+            #return;
+        };
+
+        pozhen.Start;
+        task.BuildPath {%%1};
+    
+        task.Create {破阵} {%%1} {%%2};
+        #path load {w;w;sd;sd;out;map.area.check;look;xiaoyao.Map.Walk};
+        #path run 0.5;
+        #class pozhen.askjob kill;
+
+    };
+
+    #ACTION {^你对陆乘风道：“听闻近来有人冒名桃花岛弟子布下迷阵行恶，我愿代劳除去此獠。%*\n你的客户端不支持MXP,请直接打开链接查看图片。%*$} {
+        prompt.Set {{job}{<169> 桃花破阵}};
+        prompt.Set {{area}{图片信息}};
+        prompt.Set {{room}{}};
+
+    
+        #if { $pozhen.asked == 0 } {
+            #return;
+        };
+
+        
+        task.Create 破阵 {} {};
+    
+        pozhen.Start;
+        #var fight.currentJob {破阵};
+        #path load {w;w;sd;sd;out};
+        #path run 0.5;
+        #class pozhen.askjob kill;
+    
+    } {5};
+
+    
+    #var pozhen.asked {0};
+    xtt.Send {ask lu about 破阵};
+    xtt.Send {response R:askjob-end};
+    #action {^系统回馈：R:askjob-end$} {
+        #class pozhen.askjob kill;
+    };
+
+    #class pozhen.askjob close;
+};
+
+
+#ACTION {^你向陆乘风打听有关『破阵奖励』的消息。%*\n%a你成功挽回桃花岛的声誉，被奖励：$} {
+    task.Clear 破阵;
+    pozhen.Stop;
+};
+
+#ACTION {^你向陆乘风打听有关『破阵失败』的消息。%*\n%a破阵任务失败，你被扣除：%*$} {
+    task.Clear 破阵;
+    pozhen.Stop;
+} {5};
+
+
+#nop  纪晓芙;
+
+
+#action {^你在纪晓芙耳畔轻轻说道：「他们的暗号是%*」%*$} {
+    #class jxf.fight.one kill;
+    task.Clear 纪晓芙;
+    jxf.Stop;
+};
+
+
+#action {^你向纪晓芙打听有关『fail』的消息。%*\n纪晓芙说道：「谋事在人，成事在天。那就算了吧。」%*$} {
+    jxf.Stop;
+    task.Clear 纪晓芙;
+};
+
+#action {^纪晓芙在你耳边轻声说道：%*据说他们会在%1的%2密谋。%*$} {
+
+    #var task_name {jxf};
+    prompt.Set {{job}{<132> 纪晓芙}};
+    prompt.Set {{area}{%1}};
+    prompt.Set {{room}{%2}};
+    #ali {lmm} {lm %2};
+
+    #if {@task.location.Filter{{%1} {%2}} == 1} {
+        prompt.Set {{job}{}};
+        prompt.Set {{area}{}};
+        prompt.Set {{room}{}};
+        ask ji about fail;
+        #return;
+    };
+
+    jxf.Start;
+    task.BuildPath {%1};
+    task.Create {纪晓芙} {%1} {%2};
+    #path load {out;ed;se;e;se;e;e;e;e;map.area.check;look;xiaoyao.Map.Walk};
+    #path run 0.5;
+
+  
+  } {5};
+
+#ACTION {^你向纪晓芙打听有关『job』的消息。%*\n纪晓芙说道：有人对明教杨左使欲行不轨，阁下若有暇，可否替我跑一趟，打听一二？%*$} {
+    #var task_name {jxf};
+    prompt.Set {{job}{<132> 纪晓芙}};
+    prompt.Set {{area}{图片}};
+    prompt.Set {{room}{}};
+
+    jxf.Start;
+ 
+    task.Create {纪晓芙} {%1} {%2};
+    #path load {out;ed;se;e;se;e;e;e;e;map.area.check};
+    #path run 0.5;
+    
+} {5};
+
+
+#nop 慕容 偷学;
+
+
+
+#var wat.asked {0};
+#alias wat.jinta {
+    #class wat.askjob open;
+   
+   #line oneshot #action {^你向鹿杖客打听有关『进塔』的消息。} {
+    #var wat.asked {1};
+   };
+
+    #action {^你被允许闯关万安塔，输入进塔命令jinta开始。$} {
+        
+        #if { $wat.asked == 0 } {
+            #return;
+        };
+
+        prompt.Set {{job}{<169> 万安塔}};
+        prompt.Set {{area}{}};
+        prompt.Set {{room}{}};
+
+        wat.Start;
+        jinta;
+    
+        #class wat.askjob kill;
+
+    };
+
+
+    
+    #var wat.asked {0};
+    xtt.Send {ask ke about 进塔};
+    xtt.Send {response R:askjob-end};
+    #action {^系统回馈：R:askjob-end$} {
+        #class wat.askjob kill;
+    };
+
+    #class wat.askjob close;
+
+};
+
+#nop 天珠;
+
+#var tianzhu.asked {0};
+
+#alias tianzhu.askjob {
+    #class tianzhu.askjob open;
+    #local uuid {@uuid{}};
+
+    #ACTION {^你向莲花生大士打听有关『job』的消息。$} {
+        commands
+    } {5};
+
+    #action {^莲花生大士(Lianhuasheng dashi)告诉你：我推测天珠可能即将在%%1的%%2出世，你不妨去看一看。$} {
+
+        prompt.Set {{job}{<169> 天珠}};
+        prompt.Set {{area}{%%1}};
+        prompt.Set {{room}{%%2}};
+        #alias lmm {lm %%2};
+
+        tianzhu.Start;
+        #class wat.askjob kill;
+    };
+
+
+    #var tianzhu.asked {0};
+    xtt.Send {#response R:askjob-begin-$uuid;ask dashi about job;response R:askjob-end-$uuid#};
+
+    #action {^系统回馈：R:askjob-end-$uuid$} {
+        #class wat.askjob kill;
+    };
+
+
+    #class tianzhu.askjob close;    
+};

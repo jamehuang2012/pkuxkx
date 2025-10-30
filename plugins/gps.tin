@@ -1,0 +1,17 @@
+#nop GPS module
+
+VAR {当前的任务} gps.currentJob {};
+
+#alias gps.locate {
+
+};
+
+
+#alias gps.getroomid {
+
+};
+
+#alias gps.getpath {
+
+};
+

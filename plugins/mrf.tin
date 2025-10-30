@@ -1,0 +1,478 @@
+#nop 样板模块;
+
+/*
+加载模块用 load-module mrf 命令。
+如果是在命令行输入，可以用短名称 LM mrf 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module mrf     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 mrf[config] 变量，供模块使用。
+*/
+
+
+event.Define {task/Entermrf}       {有参} {$MODULE} {进入任务 中。};
+event.Define {task/Exitmrf}        {有参} {$MODULE} {离开任务。};
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 mrf.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 mrf.Start 和 mrf.Stop 两个方法。;
+#var mrf[META] {
+    {NAME}      {偷学模块}
+    {DESC}      {本模块用来执行偷学任务。}
+    {AUTHOR}    {夜逍遥}
+    {NOTE}      {Free to Use}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {mrf.Init} {
+    #nop load-module 时提供的参数最终会保存到 $mrf[config] 变量里，供插件使用。;
+    #var mrf[config];
+    okLog 偷学v0.0.1 初始化中…;
+    event.Handle {task/Entermrf}        {task/mrf} {mrf} {mrf.EnterDungeon.notice};
+    event.Handle {task/Exitmrf}         {task/mrf} {mrf} {mrf.LeaveDungeon.notice};
+   
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 mrf.Start 后才会开始运行。;
+#nop mrf.Start 方法会调用一次 mrf.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {mrf.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is mrf.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {mrf.timer} {mrf.Test} 10;
+};
+
+#nop 纯模块也可以通过 mrf.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 mrf.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {mrf.Pause} {
+    okLog 偷学 暂停运行。;
+};
+
+
+#nop 慕容复任务-偷学;
+
+
+#list {yanshi-zhaoshi} {create} {};
+#VARIABLE {wuxuZhongwen} {};
+#VARIABLE {matchType} {0};    #nop 0 招式对比，  1 整行对比
+#list {list_exception} create {
+    {擅长阴阳倒乱刃法}
+    {古刺客匕法}
+    {英雄剑法}
+    {三阴蜈蚣爪}
+    {虎钤剑法}
+    {逐鹿七式}
+    {擅长越女剑法}
+    {圣火令法}
+    {带刀渔网阵}
+    {银钩铁划}
+    {破军刀法}
+    {冥天九式}
+
+};
+
+
+#var wuzhao {
+    {圣火令法} {
+        {%*铁匕向你胸口点去，铁匕忽然尾端一弹，急点%*手腕！}
+        {%*跃身半空，忽然向%*小腹坐了下来，甚是怪异，竟以臀部攻人！}
+        {%*身形一晃， “啪” 的一声，抓住%*的左肩，远远掷了出去！}
+        {突然间%*向后摔出，铁匕从一个不可思议的角度电般急射向%*！}
+        {%*身体急转，旋风般飞起两脚，铁匕乘虚刺向%*的面部，端的是神妙无伦，不可思议！}
+        {%*攻向%*的右臂，毛锦巧不退反进，忽然低头向%*撞来，攻了你一个措手不及！}
+    }
+
+    {逐鹿七式} {
+        {%*双手高鞭劈举软向%*的头部！}
+        {微微软鞭轻颤，向%*的头部插去！}
+        {%*手中软鞭击向%*的头部！}
+        {%*左手佯动，吸引%*的注意力手持，右软鞭击向%*的头部！}
+    }
+
+    {银钩铁划} {
+        {%*跟着纵起，%*的轻功可比你高得多了，凌空下击%*的小腹，捷若御风！}
+        {%*横下兵刃欲挡%*铁刀一转，嗤的一声，%*的小腹被击中！}
+        {%*手中铁刀轻转，锋刃却始终指向%*，不时等得机会刺出！}
+        {%*将手中铁刀横拨，倒置点向%*的头部！}
+        {%*将手中铁刀横拨，倒置点向%*的左臂！}
+        {%*将手中铁刀横拨，倒置点向%*的后心！}
+        {%*跃上去用铁刀横扫，正打在%*头部之处！}
+        {%*手中铁刀一拉一扯，在%*不知所措中从容不迫地进攻！}
+    } 
+
+    {破军刀法} {
+
+    }
+    {长冥天九式} {
+
+    }
+
+};
+
+
+#action {^%*你向慕容复打听有关『job』的消息。%*\n慕容复说道：「%S，我近来习武遇到障碍，听说有人擅长%1，你去尝试把它偷学(touxue)下来。」%*$} {
+    okLog <123> 武功 <%1>;
+    #var wuxuZhongwen %1;
+    #delay 12 {xtt.Send {response R:yanshi-end}};
+    #list {yanshi-zhaoshi} {clear};
+    #local idx;
+    #list {list_exception} {find}  {$wuxuZhongwen} idx;
+
+    #if {$idx > 0} {
+        okLog  找相同的行吧，没有招式说法;
+        #var matchType  1; 
+    } {
+        okLog  有招式的，或者有些无招的不在列表中(如果遇到，需要增加);
+        #var matchType  0;
+    }
+    mrf.parse.yanshi;
+
+};
+
+#alias {mrf.parse.yanshi} {
+
+#class mrf.parse.yanshi open;    
+
+    
+    #action {^系统回馈：R:yanshi-end$} {
+        okLog <169> 停止获取演示的招式;
+        
+        #class mrf.parse.yanshi kill;
+        
+        #loop 1 &yanshi-zhaoshi[] idx {
+            okLog <169> $yanshi-zhaoshi[$idx];
+        };
+        
+    } {4};
+
+    #action {^%*{《|「|『|“|‘}%%1{》|」|』|”|’}%*$} {
+        #REGEXP {%%0} {{^.*说道|慕容复|job|仆人|老板娘|看起来|眼看就要倒在地上|结果只听见|结果造成|结果「噗嗤」|噗|轰|嗤|哇|砰|结果只是|.*「.*」:}} {
+            okLog 干扰行;
+          
+        } {
+            #if {$matchType == 0} {
+                #var zhaoshi-name %%1;
+
+                okLog $zhaoshi-name;
+                #nop 有些名稱會亂，看看能不能改過來;
+
+                #if {"$wuxuZhongwen" == "般若掌"} {
+                    #if {"$zhaoshi-name" == "怀月"} {
+                        #var zhaoshi-name 怀中抱月；
+                    };
+                    #elseif {"$zhaoshi-name" == "铁江"} {
+                        #var zhaoshi-name 铁索拦江；
+                    };
+                };
+
+                #if {"$wuxuZhongwen" == "神驼雪山掌"} {
+                    #if {"$zhaoshi-name" == "万里"} {
+                        #var zhaoshi-name 万里飞霜；
+                    }；
+                };
+
+                #if {"$wuxuZhongwen" == "金蛇游身掌"} {
+                    #if {"$zhaoshi-name" == "吐衅"} {
+                        #var zhaoshi-name 金蛇吐衅；
+                    }；
+                };
+
+                #if {"$wuxuZhongwen" == "拈花指"} {
+                    #if {"$zhaoshi-name" == "佛祖"} {
+                        #var zhaoshi-name 佛祖拈花；
+                    }；
+                };
+
+                #if {"$wuxuZhongwen" == "劈石破玉拳"} {
+                    #if {"$zhaoshi-name" == "粉玉"} {
+                        #var zhaoshi-name 粉石碎玉;
+                    };
+                };
+
+                #if {"$wuxuZhongwen" == "无常杖"} {
+                    #if {"$zhaoshi-name" == "面色"} {
+                        #var zhaoshi-name 面无人色;
+                    };
+                };
+
+                #if {"$wuxuZhongwen" == "空明拳"} {
+                    #if {"$zhaoshi-name" == "碧天"} {
+                        #var zhaoshi-name 碧海连天;
+                    };
+                    #elseif {"$zhaoshi-name" == "飞花"} {
+                        #var zhaoshi-name 江上飞花;
+                    }
+                };
+
+                #if {"$wuxuZhongwen" == "鹰爪擒拿功"} {
+                    #if {"$zhaoshi-name" == "长空"} {
+                        #var zhaoshi-name 搏击长空;
+                    };
+                    #elseif {"$zhaoshi-name" == "拔飞"} {
+                        #var zhaoshi-name 拔翅横飞;
+                    }
+                };
+                #if {"$wuxuZhongwen" == "太极剑法"} {
+                    #if {"$zhaoshi-name" == "如闭"} {
+                        #var zhaoshi-name 如封似闭;
+                    };
+                  
+                };
+                #if {"$wuxuZhongwen" == "旋风扫叶腿"} {
+                    #if {"$zhaoshi-name" == "雷天"} {
+                        #var zhaoshi-name 雷动九天;
+                    };
+                    #elseif {"$zhaoshi-name" == "空谷"} {
+                        #var zhaoshi-name 空谷足音;
+                    }
+                  
+                };
+
+                
+
+
+                
+                #local idx {};
+                #list {yanshi-zhaoshi} {find} {$zhaoshi-name} {idx};
+                #nop 虽然演示的时候同样的招式出现概率小，但是还是写一下，防止重复;
+                #if {$idx == 0} {
+                    #list {yanshi-zhaoshi} {add} {$zhaoshi-name};
+                    okLog <150> 记录这招 $zhaoshi-name;
+                };
+                    
+            } {
+                okLog 需要进行行对比;
+            };
+        }
+    } {4};
+
+
+#class mrf.parse.yanshi close;
+    
+};
+
+#var npcChinese {};
+#var npcPinyin {};
+#nop 存储偷学到的招式;
+#list list_zhaoshi {create} {};   
+#list list_desc  {create} {};
+
+#alias  mrf.stop {
+    xtt.Send {response R:touxue-end};
+
+};
+
+#alias mrf.touxue {
+
+    #class mrf.touxue open;
+
+    #nop touxue;
+
+  
+
+    #ACTION {^看起来$npcChinese并不想跟你较量。} {
+        okLog <132> 不想打，emm, 来强的!
+        yield yes;
+        #delay 2 {
+            #send hit $npcPinyin;
+        };
+    } {5};
+
+    #action {^你恐怕没有偷学机会了。} {
+        okLog <169> 偷学完了;
+        follow none;
+        mrf.heal.stop;
+        #send halt;
+        #var npcChinese {};
+        #var npcPinyin {};
+        yield no;
+        #var {mrf.finish_job} {ask fu about finish};
+        #class mrf.touxue kill;
+    };
+
+    #action {^系统回馈：R:touxue-end$} {
+        okLog <169> 强制停止偷学;
+        
+        follow none;
+        mrf.heal.stop;
+        #send halt;
+        #var npcChinese {};
+        #var npcPinyin {};
+        yield no;
+        #var {mrf.finish_job} {ask fu about finish};
+        #class mrf.touxue kill;
+        
+    };
+    #action {^{(只见|)$npcChinese}%*{《|「|『|“|‘}%%1{》|」|』|”|’}%*$} {
+        
+        #echo %%2;
+        #REGEXP {%%0} {{{^你.*$|^(?!.*$npcChinese).*}}} {
+            okLog 干扰行;
+        } {
+            #local idx {};
+            #local preIdx {};
+            #local zhaoshi {};
+
+            #var zhaoshi {%%2};
+            #list {list_zhaoshi} {find} {$zhaoshi} {idx};
+
+            #if {$idx > 0} {
+                okLog <132> 已经偷了，不需要再偷;
+                #return;
+            } {
+               
+                #nop 检查是否存在;
+                #list {yanshi-zhaoshi} {find} {$zhaoshi} {preIdx};
+                #if {$preIdx > 0 || &yanshi-zhaoshi[] > 0} {
+                    #if {$preIdx > 0} {
+                        #list {yanshi-zhaoshi} {delete} {$preIdx};
+                        #list {list_zhaoshi} {add} {$zhaoshi};
+                        okLog {<150> 这招没偷过};
+                        mrf.learn;
+                    } {
+                        #if {&list_zhaoshi[] > 3} {
+                            okLog 已经学了4招了，以后就随意了;
+                            #list {list_zhaoshi} {add} {$zhaoshi};
+                            okLog {<150> 这招没偷过};
+                            mrf.learn;
+                        } {
+
+                            #nop 由于无良巫师做的干扰，颠倒部分招式，为了成功率，双向match;
+                            #nop 如果演示列表忠还有，就找一下是否 match;
+                            #local retryIdx {};
+                            #foreach {*yanshi-zhaoshi[]} {retryIdx} {
+                                #REGEXP {$zhaoshi} {$yanshi-zhaoshi[$retryIdx]} {
+                                    mrf.learn;
+                                    #list {list_zhaoshi} {add} {$zhaoshi};
+                                    #nop #list {yanshi-zhaoshi} {delete} {$retryIdx};
+                                    okLog <-需要删除$yanshi-zhaoshi,&yanshi-zhaoshi[],$retryIdx;
+                                } {
+                                    #REGEXP {$yanshi-zhaoshi[$retryIdx]} {$zhaoshi} {
+                                        mrf.learn;
+                                        #list {list_zhaoshi} {add} {$zhaoshi};
+                                        #nop #list {yanshi-zhaoshi} {delete} {$retryIdx};
+                                        okLog ->需要删除$yanshi-zhaoshi,&yanshi-zhaoshi[],$retryIdx;
+                                    }
+                                }
+                            };
+                        };
+                    }
+                    
+                };
+                #nop 演示列表中没有了;
+                #else {
+                    okLog <140> 不在演示表中;
+                    #list {list_zhaoshi} {add} {$zhaoshi};
+
+                };
+
+            }
+
+        }
+    
+    };
+
+    #action {^{(只见|)$npcChinese}%*$} {
+
+        okLog 没有招式，只抓住了描述行;
+        #echo %0;
+
+    } {9};
+
+
+    #class mrf.touxue close;
+
+};
+
+
+
+
+
+#ACTION {^直觉告诉你，下一步的线索应该在%1。} {
+ 
+    prompt.Set {{room}{%1}};
+    #ali {lmm} {lm %1};
+};
+      
+#ACTION {^你仔细观察之后，觉得很可能应该就在%1。} {
+    prompt.Set {{room}{%1}};
+    #ali {lmm} {lm %1};
+} {5};
+      
+#ACTION {^你来到了%*，直觉告诉你到%1也许能找到些线索。} {
+    prompt.Set {{room}{%1}};
+    #ali {lmm} {lm %1};
+} {5};
+      
+#ACTION {^和周围的人打听之后，你判断应该是在%1。} {
+    prompt.Set {{room}{%1}};
+    #ali {lmm} {lm %1};
+} {5};
+
+
+#ACTION {^你决定开始跟随%1一起行动。}  {
+        #var npcChinese %1;
+        #list learned_skills {clear};
+
+        #if {"$npcChinese" == "慕容世家家贼" } {
+            #retur;
+        };
+
+        #show <156> 找到要偷学的了;
+        #send look;
+
+        #delay 2 {
+
+            #local idx {};
+            #foreach {*gMapRoom[objs][]} {idx} {
+                #if { "$gMapRoom[objs][$idx][name]" == "$npcChinese" } {
+                   
+                    yield yes;
+                    #show <123> {$gMapRoom[objs][$idx][id]};
+                    #show <124> {$gMapRoom[objs][$idx]};
+                    #var npcPinyin $gMapRoom[objs][$idx][id];
+                    #send fight $gMapRoom[objs][$idx][id];
+                    #list {list_zhaoshi} {clear};
+                    #list {list_desc}  {clear};
+
+                    #alias {mrf.learn}  {#send touxue $npcPinyin};
+                    #alias {mrf.start} {#send fight $npcPinyin};
+                    mrf.prepare;
+                    mrf.touxue;
+                };
+            };
+        };
+
+} {5};
+
+#ACTION {^慕容复在你的耳边悄声说道：其人正在%1一带活动。} {
+  
+  
+    prompt.Set {{job}{<169> 慕容偷学}};
+    prompt.Set {{area}{%1}};
+
+    prompt.Set {{room}{}};
+    #ali {gmm} {xiaoyao.Goto %1};
+    #ali {lmm} {lm %1};
+  
+  };
+  
+#ACTION {^慕容复给了你一张纸，上书写了这个人最后一次被人见到的位置：} {
+    prompt.Set {{job}{<169> 慕容偷学}};
+    prompt.Set {{area}{图片信息}};
+    prompt.Set {{room}{}};
+  
+} {5};
+

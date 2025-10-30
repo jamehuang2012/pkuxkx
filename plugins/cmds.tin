@@ -1,0 +1,83 @@
+#nop vim: set filetype=tt:;
+
+
+
+#alias {jt} {
+    wat.jinta;
+};
+
+
+#alias {jxj}    {enter jianxinju};
+#alias {yq} {yun recover};
+#alias {yj} {yun regenerate};
+#alias {yjj} {yun inspire};
+#alias {yhh} {yun heal};
+
+
+#alias {dq} {jiali max;perform strike.daoqi};   
+#alias {dq2} {set ForcedAct;jiali max;perform strike.daoqi;unset ForcedAct};
+#alias {tz} {perform.finger.tan};
+
+#alias {qm} {yun qimen};
+#alias {yp} {yun powerup};
+
+
+#ALIAS {h} {
+    halt;
+} {5};
+
+#alias {pzj} {pozhen.askjob};
+#alias {hsj} {hsz.askjob};
+#alias {jxf} {ask ji about job};
+#alias {fuj} {ask fu about job};
+
+
+
+#alias {dgon} {#tick dg {dang gem} 2};
+#alias {dgoff} {#untick dg};
+
+#ALIAS {cimu} {
+    perform dodge.cimu;
+} {5}; 
+
+
+
+
+#alias {getgem} {
+
+    #if {"$char[档案][门派]" == "大轮寺"} {
+
+        #send get G1B from bo yu;
+        #send get G1A from bo yu;
+        #send get F1A from bo yu;
+        #send get F1B from bo yu;
+        #send get X1A from bo yu;
+        #send get X1B from bo yu;
+        #send get Q1A from bo yu;
+        #send get Q1B from bo yu;
+    } {
+        #send get G1B from jin nang;
+        #send get G1A from jin nang;
+        #send get F1A from jin nang;
+        #send get F1B from jin nang;
+        #send get X1A from jin nang;
+        #send get X1B from jin nang;
+        #send get Q1A from jin nang;
+        #send get Q1B from jin nang;
+    };
+
+
+ };
+
+ #alias {getgem1} {
+    #send get G1B from jin nang;
+    #send get G1A from jin nang;
+    #send get F1A from jin nang;
+    #send get F1B from jin nang;
+    #send get X1A from jin nang;
+    #send get X1B from jin nang;
+    #send get Q1A from jin nang;
+    #send get Q1B from jin nang;
+
+
+ };

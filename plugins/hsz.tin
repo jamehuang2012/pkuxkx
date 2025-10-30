@@ -1,0 +1,223 @@
+#nop 样板模块;
+
+/*
+加载模块用 load-module hsz 命令。
+如果是在命令行输入，可以用短名称 LM hsz 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module hsz     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 hsz[config] 变量，供模块使用。
+*/
+
+
+event.Define {task/EnterHsz}       {有参} {$MODULE} {进入任务 中。};
+event.Define {task/ExitHsz}        {有参} {$MODULE} {离开任务。};
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 hsz.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 hsz.Start 和 hsz.Stop 两个方法。;
+#var hsz[META] {
+    {NAME}      {韩世忠模块}
+    {DESC}      {本模块用来执行韩世忠任务。}
+    {AUTHOR}    {夜逍遥}
+    {NOTE}      {Free to Use}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {hsz.Init} {
+    #nop load-module 时提供的参数最终会保存到 $hsz[config] 变量里，供插件使用。;
+    #var hsz[config];
+    okLog hsz 初始化中…;
+    event.Handle {task/EnterHsz}        {task/hsz} {hsz} {hsz.EnterDungeon.notice};
+    event.Handle {task/ExitHsz}         {task/hsz} {hsz} {hsz.LeaveDungeon.notice};
+   
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 hsz.Start 后才会开始运行。;
+#nop hsz.Start 方法会调用一次 hsz.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {hsz.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is hsz.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {hsz.timer} {hsz.Test} 10;
+};
+
+#nop 纯模块也可以通过 hsz.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 hsz.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {hsz.Pause} {
+    okLog hsz 暂停运行。;
+};
+
+
+
+#alias {hsz.EnterDungeon.notice} {
+  
+  
+ 
+    #if {"$gCurrentDungeon" == "韩世忠任务"} {
+
+            #var hsz.npc.found {0};
+            #var char.HPSummarize.Echo {从不};
+            #var fight.currentJob {韩世忠};
+            okLog <149> 韩世忠任务开始;
+            sync.Wait {fight.prepare};
+            sync.Wait {fight.exert.teji};
+            sync.Wait {fight.healall};
+            sync.Wait {hsz.npc.check};
+
+    };
+        
+
+
+};
+
+
+
+#alias {hsz.LeaveDungeon.notice} {
+        char.UnmarkFight;
+        #if {"$gPrevDungeon" == "韩世忠任务"} {
+            fight.heal.stop;
+            #untick {hsz_zhandou_timer};
+            #class hsz.npc.check kill;
+            
+            task.Finish {韩世忠};
+            #ALIAS {map.area.goback} {gt-hsz};
+            look;
+            #var char.HPSummarize.Echo {自动};
+            pack gem;
+            pack gem;
+            pack gem;
+            pack gem;
+            #class hsz.fight.one kill;
+        };
+  
+  
+};
+
+
+#var hsz.npc.found {0};
+#alias hsz.npc.check {
+    #class hsz.npc.check open;
+
+    #line oneshot #ACTION {^看起来%%1想杀死你！%*$} {
+        okLog <135> 发现奸细! --> $hsz.npc.found;
+         
+        #if {$hsz.npc.found == 0} {
+            #var hsz.npc.found {1};
+            hsz.start.fight;
+            
+        };
+        #class hsz.npc.check kill;
+       
+    } {4.5};
+    #class hsz.npc.check close;
+};
+
+#alias hsz.fight.check {
+    #class hsz.fight.one open;    
+    #ACTION {^没有可以使用的对手。%*$} {    
+        look;
+        #local idx {};
+        #foreach {*gMapRoom[objs][]} {idx} {
+            #if { "$gMapRoom[objs][$idx][title]" == "异族奸细" } {
+                #return;
+            };
+        };
+
+        #REGEXP {$gMapRoom[desc]} {{chukou|一片浓雾中，什么也看不清。}} {
+            #untick {hsz_zhandou_timer};
+            #class hsz.fight.one kill;
+            #delay 2 {
+                hsz.getgem;
+                leave;
+                fight.heal.stop;
+              
+            };
+          
+        };
+      
+    } {5};
+
+    #class hsz.fight.one close;        
+}; 
+
+
+
+#ali {hsz.start.fight} {
+    jiali 0;
+    yun powerup;
+    fight.heal.start;
+    look;
+
+    xtt.Tick {hsz_zhandou_timer} {
+        fight.perform;
+    } 1;
+
+    hsz.fight.check;
+  
+  };
+
+  #ali {hszt} {
+    #untick {hsz_zhandou_timer};
+    fight.heal.stop;
+  
+  };
+
+  
+#alias {hsz.getgem} {
+    #send get gem from corpse 1;
+ 
+    #send get gem from corpse 2;
+    #send get gem from corpse 3;
+    #send get gem from corpse 4;
+    #if {"$char[档案][门派]" == "星宿派"} {
+        #send get shi zi from corpse 1;
+        #send get shi zi from corpse 2;
+        #send get shi zi from corpse 3;
+        #send get shi zi from corpse 4;
+
+    };
+    #elseif {"$char[档案][门派]" == "桃花岛"} {
+        #send get shi zi from corpse 1;
+        #send get shi zi from corpse 2;
+        #send get shi zi from corpse 3;
+        #send get shi zi from corpse 4;
+    };
+
+    
+  };
+
+#alias {ggem} {
+    #send get gem from corpse 1;
+ 
+    #send get gem from corpse 2;
+    #send get gem from corpse 3;
+    #send get gem from corpse 4;
+    #if {"$char[档案][门派]" == "星宿派"} {
+        #send get shi zi from corpse 1;
+        #send get shi zi from corpse 2;
+        #send get shi zi from corpse 3;
+        #send get shi zi from corpse 4;
+
+    };
+    #elseif {"$char[档案][门派]" == "桃花岛"} {
+        #send get shi zi from corpse 1;
+        #send get shi zi from corpse 2;
+        #send get shi zi from corpse 3;
+        #send get shi zi from corpse 4;
+    };
+
+    
+  };

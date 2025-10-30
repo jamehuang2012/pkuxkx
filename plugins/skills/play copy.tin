@@ -1,0 +1,44 @@
+#alias {bihai.do} {
+    #local allow-recover {@default{%1;false}};
+
+    #if { @char.IsBusy{} } {
+        #return;
+    };
+
+    #if { $char[HP][食物] < 200 } {
+        eat $char[favorite][food];
+        eat liang;
+    
+    };
+
+    #if { $char[HP][饮水] < 200 } {
+        eat $char[favorite][water];
+        drink;
+    };
+
+    #if { $char[HP][精神百分比] < 75 } {
+        yun regenerate;
+    };
+    #else {
+        #local times {@math.Eval{($char[HP][精神百分比] - 75) * $char[HP][最大精神] / 100 / 25}};
+        #local times {@math.Min{$times;50}};
+        #if { @char.SkillLevel{基本剑法} < 75 } {
+            #nop study book for $times;
+        };
+
+        #if { @char.SkillLevel{兰花坲穴手} < 75 } {
+            #nop study mijue for $times;
+        };
+    };
+
+   
+    #nop #send play bihai-chaosheng;
+    #nop #send play meihua-sannong;
+    #send play yuqiao-wenwan;
+};
+
+#action {^你刚刚睡过一觉, 多睡对身体有害无益! } {#delay 15 sleep};
+#action {^你的内力增加了} {halt;read zhuan 50;sleep};
+
+
+#tick dz {bihai.do} 2;

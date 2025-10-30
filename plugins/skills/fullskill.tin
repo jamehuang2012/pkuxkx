@@ -1,0 +1,148 @@
+#var END {%s$};
+
+#list {fsk-skills} {create} {force;sword;dodge;strike;cuff;parry;hand;finger;blade;hammer;claw;leg};
+#var {fsk-index}    {1};
+#var {fsk-skill}    {force};
+#var {fsk-retry}    {30};
+
+#var {fsk-lw-times} {2};
+#var {fsk-lx-times} {2};
+
+#alias {fsk.do} {
+    #if {@char.IsBusy{}} {#return;};    
+    fsk.lw
+};
+
+
+
+#alias {fsk.lwcheck} {
+    #if {@char.IsBusy{}} {#return;};
+   
+    #if {$char[HP][食物] < 150} {
+        eat $char[favorite][food];
+        
+    };
+    #elseif {$char[HP][饮水] < 150} {
+        drink;
+    };
+    #if {$char[HP][内力百分比] < 20} {
+        #if {$char[HP][气血百分比] > 50} {exert regenerate;dazuo max} {halt;sleep};
+    } {exert regenerate;%1};
+	
+};
+
+
+#alias {fsk.lxcheck} {
+    #if {@char.IsBusy{}} {#return;};
+
+    #if {$char[HP][食物] < 150} {
+        eat $char[favorite][food];
+        
+    };
+    #elseif {$char[HP][饮水] < 150} {
+        drink;
+    };
+    #if {$char[HP][内力百分比] < 20} {
+        #if {$char[HP][气血百分比] < 20} {yun recover} {
+            #if { $char[HP][精神百分比] > 40} {
+                read zhuan 50;
+            };
+            
+            halt;sleep
+        
+        };
+    } {yun regenerate;yun recover;%1};
+	
+};
+
+
+#alias fsk.lw       {
+    #if {@char.IsBusy{}} {#return;};
+    #send {yun regenerate};
+    #send lingwu ${fsk-skill} 100;
+    fsk.lwcheck;
+};
+#alias fsk.lx       {
+    #if {@char.IsBusy{}} {#return;};
+    #send yun recover;
+    lian ${fsk-skill} 50;
+    fsk.lxcheck;
+};
+#alias {fsk.sleep}  {
+    #send {skbrief ${fsk-skill};};
+    
+    #send {sleep};
+};
+
+#alias {fsk.run} {
+    #tick fsk {fsk.do} 1;
+};
+
+
+#alias {fsk.start} {
+    #list {fsk-skills} {create} {force;sword;dodge;staff;parry;hand;finger;strike;blade;throwing;hammer;claw;leg};
+    #var {fsk-skill}    {force};
+    #var {fsk-index}    {1};
+    #show ${fsk-index};
+    #show ${fsk-skills};
+  
+    #tick fsk {fsk.do} 1;
+};
+
+
+#alias {fsk.stop} {
+    #untick fsk;
+};
+
+#alias {fsk.retry} {
+    #math {fsk-retry} {${fsk-retry} - 1};
+    #if { ${fsk-retry} <= 0 } {
+        fsk.next;
+    };
+};
+
+#alias {fsk.next} {
+    #show lingwu next;
+   
+
+    #if { ${fsk-index} >= &{fsk-skills[]} } {
+        #untick fsk; 
+        RLM  dazuo;
+        #return
+
+    };
+
+    #math {fsk-index} {${fsk-index} + 1};
+    #var {fsk-skill} {${fsk-skills[${fsk-index}]}};
+
+    #alias fsk.do {fsk.lw};
+
+    #var {fsk-retry}    {30};
+};
+
+#action {^你的内力不够。$END$}                              {fsk.sleep};
+#action {^( 你的内力已经枯竭，不能施用内功。)$END$}         {fsk.sleep};
+#action {^你一觉醒来，精神抖擞地活动了几下手脚。$END}       {};
+
+#action {^你需要提高基本功，不然练得再多也没有用。$END}                 {#alias fsk.do {fsk.lw}};
+#action {^你的基本功夫比你的高级功夫还高！$END}                         {#alias fsk.do {fsk.lx}};
+#action {^你的基本%*的级别还没有%*的级别高，不能通过练习来提高了。$END} {#alias fsk.do {fsk.lw}};
+#action {^你只能领悟 enable 了高级技能的基本技能。$END}                 {fsk.next};
+
+
+#action {^你要装备 %* 类武器才能练习}   {uw all; wi %1; fsk.retry};
+#action {^你必须空手才能练习}           {uw all};
+#action {^练%*必须空手。} {uw all};
+
+
+#action {^你还没学过这项技能吧？最好先去请教别人。$END$}             {
+    fsk.next
+};
+#action {^你只能练习用 enable 指定的特殊技能。$END$}                 {fsk.next};
+#action {^你已经达到你的技能等级极限！$END$}                         {fsk.next};
+#action {^特殊内功无法练习，你可以通过(learn)或者(xiulian)来提高。$} {fsk.next};
+#action {^沾衣十八跌无法通过简单的学习来提高。$}                     {fsk.next};
+#action {~^%*你的「%1」进步了！%*$END} {okLog $user[name] %0};
+
+#action {^你还没有领悟到辟邪剑法的真谛，如何练习？} {fsk.next};
+

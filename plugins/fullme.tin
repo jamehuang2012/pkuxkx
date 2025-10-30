@@ -1,0 +1,32 @@
+#nop vim: set filetype=tt:;
+#nop fullme;
+
+#alias {fm} {fullme};
+
+#action {http://fullme.pkuxkx.com/robot.php?filename=%1}
+{
+    #var image_no %1;
+    serial.do $image_no %0;
+};
+
+#action {http://fullme.pkuxkx.net/robot.php?filename=%1}
+{
+    #var image_no %1;
+
+    serial.do $image_no %0;
+ 
+}
+
+#alias  {serial.do} {
+    #var {json} {};
+    #var {id}   $user[id];
+    #var {name} $user[name];
+    
+    #var image_no %1;
+    #var url %2;
+    
+    okLog <124> 图片编号$image_no;
+
+    #system ./fm.sh "${id}" "$name" "fullme" "$image_no" "$url";
+    
+};

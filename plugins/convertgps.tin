@@ -1,0 +1,127 @@
+#nop GPS模块;
+
+#alias gps.convert {
+
+    #list JMapData-rooms size room_size;
+
+    #foreach {*{JMapData-rooms[]}} {id} { 
+
+        #if { $id > 27 } {
+            #nop #break;
+        };
+
+        okLog $id;
+           
+        #var room {${JMapData-rooms[$id]}};
+
+        okLog $room[id];
+        okLog $room[name];
+        okLog $room[area];
+        okLog $room[desc];
+        okLog $room[exits];
+
+        #script {python3 game_world.py --add-room $room[id] "$room[name]" "$room[desc]"  "$room[area]" "$room[exits]"};
+
+        #foreach {*{room[links][]}} {key} {
+            okLog $key;
+            okLog ${room[links][$key]};
+            #script {python3 game_world.py --add-exit $room[id] "${room[links][$key]}" $key}
+        };
+
+        #foreach {*{room[objs][]}} {key} {
+            okLog $key;
+            okLog ${room[objs][$key]};
+
+            #script {python3 game_world.py --add-npc "${room[objs][$key]}" "$key" $room[id]};
+        };
+
+    };
+
+};
+
+
+#alias gps.test {
+    
+
+    #list Data-roomids size room_size;
+
+    #loop 1 $room_size room_index {
+
+        #local roomid  $Data-roomids[$room_index];
+
+        #list Data-room-exits-$roomid size linkmax;
+        #list exit_list {create};
+        #loop 1 $linkmax link_index {
+            #list Data-room-exits-$roomid get $link_index link_exit;
+            #nop okLog $link_exit;
+            #list exit_list {add} {$link_exit};
+        };
+    
+        #list exit_list {collapse} {;};
+    
+        #script {python3 game_world.py --add-room "$Data-roomids[$room_index]" "$Data-roomnames[$room_index]" ""  "$Data-roomareas[$room_index]" "$exit_list"};
+    
+    
+        #nop okLog $Data-room-npc-$roomid;
+        #list Data-room-npc-$roomid size linkmax;
+        #loop 1 $linkmax link_index {
+            #if {$link_index % 2 == 0}{
+                #continue;
+            };
+            #math path_index {$link_index + 1};
+            #list Data-room-npc-$roomid get $link_index npcChName;
+            #list Data-room-npc-$roomid get $path_index npcEnName;
+     
+            #nop okLog $npcChName;
+            #nop okLog $npcEnName;
+            #script {python3 game_world.py --add-npc "$npcEnName" "$npcChName" $roomid};
+    
+        };
+    
+    
+    
+        #list Data-room-$roomid size linkmax;
+        #loop 1 $linkmax link_index {
+            #if {$link_index % 2 == 0}{
+                #continue;
+            };
+            #math path_index {$link_index + 1};
+            #list Data-room-$roomid get $link_index next_roomid;
+            #list Data-room-$roomid get $path_index next_path;
+            #list Data-roomids find $next_roomid roomindex;
+            #list Data-roomnames get $roomindex roomname;
+    
+            #nop okLog $next_roomid;
+            #nop okLog $next_path;
+     
+            #script {python3 game_world.py --add-exit $roomid "$next_path" $next_roomid}
+        };
+
+        okLog $room_index --> $roomid --> $$Data-roomnames[$room_index]
+    }
+
+
+
+
+
+
+
+};
+
+#alias gps.exit {
+    #local roomid  $Data-roomids[1];
+    okLog $Data-room-exits-$roomid;
+
+    #list Data-room-exits-$roomid size linkmax;
+    okLog $linkmax;
+    #list exit_list {create};
+    #loop 1 $linkmax link_index {
+        #list Data-room-exits-$roomid get $link_index link_exit;
+        okLog $link_exit;
+        #list exit_list {add} {$link_exit};
+    };
+
+    #list exit_list {collapse} {;};
+
+    #show $exit_list;
+};

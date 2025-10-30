@@ -1,0 +1,308 @@
+#nop 战斗模块;
+
+
+VAR {当前的任务} fight.currentJob {};
+
+#alias fight.exert.teji {
+    #show 特技;
+    #if {"$char[档案][门派]" == "桃花岛"} {
+       special agile;
+       special health;
+    };
+    #elseif {"$char[档案][门派]" == "大轮寺"} {
+        special might;
+        special health;
+    };
+    #elseif {"$char[档案][门派]" == "日月神教"} {
+        special agile;
+        special health;
+    }; 
+    #elseif {"$char[档案][门派]" == "星宿派"} {
+        special ironskin;
+        special agile;
+        special health;
+    };
+    #elseif {"$char[档案][门派]" == "青城派"} {
+        special agile;
+    };
+    #elseif {"$char[档案][门派]" == "无门派"} {
+        okLog 百姓;
+    };    
+    #else {
+        #show <132> 门派无法识别;
+        
+    };
+};
+
+
+#alias fight.perform.backup {
+    #if {"$char[档案][门派]" == "桃花岛"} {
+        #if {"$fight.currentJob" != "韩世忠"} {
+            perform hand.fuxue;
+        }; 
+        #else {
+            perform finger.tan;
+        };
+    };
+    #elseif {"$char[档案][门派]" == "大轮寺"} {
+        wield hammer at right;
+        perform hammer.wushuai;
+    };
+    #elseif {"$char[档案][门派]" == "日月神教"} {
+        perform sword.xuanmu;
+    }; 
+    #elseif {"$char[档案][门派]" == "星宿派"} {
+        perform strike.huoqiu;
+    };
+    #elseif {"$char[档案][门派]" == "青城派"} {
+        wield sword at right;
+        jiali max;
+        perform leg.lianhuan;
+        jiali 0;
+    };
+    #elseif {"$char[档案][门派]" == "无门派"} {
+        perform sword.jianzhang;
+    };    
+    #else {
+        #show <132>施展剑掌;
+        perform sword.jianzhang;
+    };
+
+};
+
+#alias fight.perform {
+ 
+    #if {"$char[档案][门派]" == "桃花岛"} {
+        wield flute at right;
+        wield flute 2 at right;
+        #if {"$fight.currentJob" == "韩世忠"} {
+            perform sword.zouxiao;
+        } {
+            perform sword.xiaohua;
+        };
+        
+    };
+    #elseif {"$char[档案][门派]" == "大轮寺"} {
+        #show 施展刀气;
+        wield hammer at right;
+        xushi;
+        perform strike.daoqi;
+    };
+    #elseif {"$char[档案][门派]" == "日月神教"} {
+        wield needle at right;
+        perform dodge.cimu;
+    }; 
+    #elseif {"$char[档案][门派]" == "星宿派"} {
+        wield staff at right;
+        perform staff.huose;
+    };
+    #elseif {"$char[档案][门派]" == "青城派"} {
+        wield sword at right;
+        perform sword.tingtao;
+    };
+    #elseif {"$char[档案][门派]" == "无门派"} {
+        perform sword.jianzhang;
+    };    
+    #else {
+        #show <132>施展剑掌;
+        perform sword.jianzhang;
+    };
+};
+
+
+#alias fight.healall {
+    #class fight.healall open;
+
+    #action {^你根本就没有受伤，疗什么伤啊！$} {
+        #delay 1 {
+            #untick fight.heal.timer;
+            %1;
+            #class fight.healall kill;
+           
+        };
+      
+    };
+
+    #action {^你现在气血充盈，没有受伤。$} {
+        #alias {fight.heal.act} {
+            #if {$char[HP][精神百分比] < 100} {
+                yun inspire;
+            } {
+                #delay 1 {
+                    okLog <169> 恢复所有状态到100%;
+                    #untick fight.heal.timer;
+                    %1;
+                    #class fight.healall kill;
+                    
+                   
+                }
+            }
+
+        };
+    };
+
+    
+    remove mask;
+    wear mask;
+
+    #alias {fight.heal.act} {
+        #if {$char[HP][气血健康度] < 100} {
+            #if {"$char[档案][门派]" == "大轮寺"}  {
+                yun juexue $user[id];
+            } {
+                yun heal;
+            };
+           
+        } {
+            #if {$char[HP][精神百分比] < 100} {
+                yun inspire;
+            } {
+                #delay 1 {
+                    okLog <169> 恢复所有状态到100%;
+                    #untick fight.heal.timer;
+                    %1;
+                    #class fight.healall kill;
+                    
+                   
+                }
+            }
+        };
+        
+    
+    };
+    xtt.Tick {fight.heal.timer} {
+        fight.heal.act;
+    } 1;
+
+    #class fight.healall close;
+} {5};
+
+
+#alias fight.prepare {
+    #if {"$char[档案][门派]" == "桃花岛"} {
+        yield no;
+        uw all;
+        wield flute at right;
+        wield flute 2 at right;
+     
+        yun recover;
+        yun powerup;
+ 
+    };
+    #elseif {"$char[档案][门派]" == "大轮寺"} {
+        yield no;
+     
+        uw all;
+        wield lun at right;
+        wield hammer at right;
+        yun longxiang;
+ 
+    };
+    #elseif {"$char[档案][门派]" == "日月神教"} {
+        yield no;
+        uw all;
+        wield needle at right;
+        wield blade at left;
+        yun powerup;
+        perform dodge.feiying;
+ 
+    }; 
+    #elseif {"$char[档案][门派]" == "星宿派"} {
+        okLog <123> $char[档案][门派]-->;
+
+        #if {"$gCurrentTask" == "破阵" } {
+            unset ForcedAct;
+        };
+
+        yield no;
+        uw all;
+        wield staff at right;
+    };
+    #elseif {"$char[档案][门派]" == "青城派"} {
+        yield no;
+        uw all;
+        wield sword at right;
+        yun shaoyue;
+    };
+    #elseif {"$char[档案][门派]" == "无门派"} {
+        yield no;
+        uw all;
+        wield needle at right;
+        wield blade at left;
+        yun powerup;
+    
+    };    
+    #else {
+        yield no;
+        uw all;
+        wield needle at right;
+        wield blade at left;
+        yun powerup;   
+    };
+  
+};
+
+
+
+#alias {fight.heal.start} {
+    #tick {fight.heal.tick} {
+        #math HP[气血百分比] { $char[HP][当前气血] * 100 / $char[HP][最大气血] };
+
+        #if {$HP[气血百分比] < 60} {
+           #show <131> 气血： $HP[气血百分比] 危险，需要恢复气血;
+           yun recover;
+        } {
+            #show <132> 气血： $HP[气血百分比]%;
+        };
+    } 1;
+  };
+  
+  #alias {fight.heal.stop} {
+    #untick {fight.heal.tick};
+  };
+
+
+  
+
+#ACTION {你手上持有的武器并不能用来发动%*$E} {
+    jiali max;
+    #if {"$char[档案][门派]" == "星宿派"} {
+        fight.perform.backup;
+
+        #alias {fight.perform.backup} {
+            perform strike.huoqiu;
+        }
+
+    };
+    #elseif {"$char[档案][门派]" == "桃花岛"} {
+        fight.perform.backup;
+    };
+    #else {
+        fight.perform.backup;
+    };
+    jiali 0;
+} {4.5};
+
+#ACTION {「%*」的作用时间还没过，请过一段时间再施展绝技。%*$E} {
+    jiali max;
+    #if {"$char[档案][门派]" == "星宿派"} {
+        fight.perform.backup;
+
+        #alias {fight.perform.backup} {
+            perform strike.huoqiu;
+        }
+
+    };     
+    #elseif {"$char[档案][门派]" == "桃花岛"} {
+        fight.perform.backup;
+    };
+    #else {
+        fight.perform.backup;
+    }
+    jiali 0;
+} {5};
+
+
+#ACTION {^没有火堆怎么驱动「%*」进行攻击？$E} {
+    yun dianhuo;
+} {5};

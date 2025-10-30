@@ -1,0 +1,104 @@
+#nop 纪晓芙模块;
+
+/*
+加载模块用 load-module jxf 命令。
+如果是在命令行输入，可以用短名称 LM jxf 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module jxf     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 jxf[config] 变量，供模块使用。
+*/
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 jxf.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 jxf.Start 和 jxf.Stop 两个方法。;
+#var fullneili[META] {
+    {NAME}      {纪晓芙模块}
+    {DESC}      {本模块用来执行纪晓芙任务。}
+    {AUTHOR}    {夜逍遥}
+    {NOTE}      {Free To USE}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {fullneili.Init} {
+    #nop load-module 时提供的参数最终会保存到 $fullneili[config] 变量里，供插件使用。;
+    #var fullneili[config];
+    okLog fullneili 初始化中…;
+
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 fullneili.Start 后才会开始运行。;
+#nop fullneili.Start 方法会调用一次 fullneili.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {fullneili.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is fullneili.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {fullneili.timer} {fullneili.Test} 10;
+};
+
+#nop 纯模块也可以通过 fullneili.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 fullneili.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {fullneili.Pause} {
+    okLog fullneili 暂停运行。;
+};
+
+
+#alias {fullneili.dazuo} {
+    #local allow-recover {true};
+  
+    #if { @char.IsBusy{} } {
+        #return;
+    };
+  
+    #if { $char[HP][食物] < 200 } {
+        eat $char[favorite][food];
+        eat liang;
+    
+    };
+  
+    #if { $char[HP][饮水] < 200 } {
+        eat $char[favorite][water];
+        drink;
+    };
+  
+    #if { $char[HP][精神百分比] < 75 } {
+        yun regenerate;
+    };
+   
+    #show $char[Skills][@char.GetJifaSkill{基本内功}][multiple];
+    #show $char[HP][内力百分比];
+    #if { $char[HP][当前内力] > $char[HP][最大内力] * 2 - 300 } {
+        fullneili.Stop;
+        #untick {dz_timer};
+    };
+    #elseif { $char[HP][当前气血] > 50 && $char[HP][气血百分比] > 20 } {
+        dazuo max;
+    };
+    #elseif { $char[HP][内力百分比] < 90 } {
+        #if { @isTrue{$allow-recover} } {
+            yun recover;
+            dazuo max;
+        };
+    };
+  };
+  
+  #alias {fullneili.dm} {
+    #tick dz_timer {dm.dazuo} 1;
+  };
+  
+  #alias {fullneili.hdm} {
+    #untick {dz_timer};
+    halt;
+  };

@@ -1,0 +1,97 @@
+#nop 天珠模块;
+/*
+加载模块用 load-module tianzhu 命令。
+如果是在命令行输入，可以用短名称 LM tianzhu 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module tianzhu     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 tianzhu[config] 变量，供模块使用。
+*/
+
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 tianzhu.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 tianzhu.Start 和 tianzhu.Stop 两个方法。;
+#var tianzhu[META] {
+    {NAME}      {天珠模块}
+    {DESC}      {本模块用来执行天珠任务。}
+    {AUTHOR}    {夜逍遥}
+    {NOTE}      {Free to Use}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {tianzhu.Init} {
+    #nop load-module 时提供的参数最终会保存到 $tianzhu[config] 变量里，供插件使用。;
+    #var tianzhu[config];
+    okLog tianzhu 初始化中…;
+   
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 tianzhu.Start 后才会开始运行。;
+#nop tianzhu.Start 方法会调用一次 tianzhu.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {tianzhu.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is tianzhu.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {tianzhu.timer} {tianzhu.Test} 10;
+};
+
+#nop 纯模块也可以通过 tianzhu.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 tianzhu.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {tianzhu.Pause} {
+    okLog tianzhu 暂停运行。;
+};
+
+#action {^%*眼见无法抢得天珠，只得远远遁去。} {
+    busy.Wait {get tian zhu};
+}
+
+#action {^历经艰辛之后，你获取了出世的天珠，可以把它交给莲花生大士复命了。} {
+   
+    task.Finish 天珠;
+};
+
+#action {^似乎有什么东西一闪… …%*$} {
+    #var fight.currentJob {天珠}
+    
+    sync.Wait {fight.prepare};
+    sync.Wait {fight.exert.teji};
+
+    sync.Wait {fight.healall {sync.Wait {tianzhu.gettianzhu}}};
+};
+
+#alias tianzhu.gettianzhu {
+    
+    fight.heal.start;
+   
+    #if {"$char[档案][门派]" == "星宿派"} {
+        yun dianhuo;
+    };
+
+    okLog <134> 天珠，开始战斗;
+    xtt.Tick {tianzhu.timer} {
+        fight.perform;
+    } 2;
+
+    get tianzhu;
+};
+
+#alias tianzhu.stop {
+    fight.heal.stop;
+    #untick tianzhu.timer;
+    #var task_name {};
+   
+    task.Finish 天珠;
+};

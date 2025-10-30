@@ -1,0 +1,311 @@
+#nop 破阵模块;
+
+/*
+加载模块用 load-module pozhen 命令。
+如果是在命令行输入，可以用短名称 LM pozhen 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module pozhen     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 pozhen[config] 变量，供模块使用。
+*/
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 pozhen.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 pozhen.Start 和 pozhen.Stop 两个方法。;
+#var pozhen[META] {
+    {NAME}      {破阵模块}
+    {DESC}      {本模块用来执行破阵任务。}
+    {AUTHOR}    {夜逍遥}
+    {NOTE}      {Free To USE}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {pozhen.Init} {
+    #nop load-module 时提供的参数最终会保存到 $pozhen[config] 变量里，供插件使用。;
+    #var pozhen[config];
+    okLog 破阵 初始化中…;
+
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 pozhen.Start 后才会开始运行。;
+#nop pozhen.Start 方法会调用一次 pozhen.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {pozhen.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is pozhen.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {pozhen.timer} {pozhen.Test} 10;
+};
+
+#nop 纯模块也可以通过 pozhen.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 pozhen.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {pozhen.Pause} {
+    okLog 破阵 暂停运行。;
+};
+
+
+#nop 桃花破阵任务;
+
+
+
+#alias {pozhen.LeaveDungeon.notice} {
+    #if { "%1" == "idle" } {
+
+        char.UnmarkFight;
+
+        #if {"$gPrevDungeon" == "破阵任务"} {
+            jiali 0;
+            unset ForcedAct;
+            #untick zhandou_timer;
+            #var fight.currentJob {};
+            #var char.HPSummarize.Echo {自动};
+        
+        };
+     
+    };
+  
+};
+
+
+
+#nop #var {pfm.do} {#0};
+#list {list_paths} create  {};
+#list {list_paths_retry} create {};
+#list {dl} {create} {};
+#var parsed_top {0};
+#var retry {0};
+
+#alias {finish_job} {#0};
+#alias {pozhen} {
+    set ForcedAct;
+    fight.prepare;
+    zhanbu -maze;
+};
+
+
+
+
+#ACTION {^%*这里的迷阵在你眼中如同儿戏一般。%*$} {
+    #list {list_paths} {clear};
+    #list {list_paths_retry} {clear};
+    #var parsed_top {0};
+    #var retry {0};
+
+} {5};
+
+
+#action {^%*你进入了[破阵任务副本]%*$} {
+    #nop enable parsing;
+    #list {list_paths} {clear};
+    #list {list_paths_retry} {clear};
+    #var parsed_top {0};
+    #var retry {0};
+
+};
+
+#ACTION {^%*你尝试破阵，可惜选择了错误的方向，损失了一些气血和内力。%*$} {
+    okLog <131>   可惜了，你走错了，再来一次;
+    #var retry {1};
+    #list {list_paths_retry} {clear};
+    #var parsed_top {0};
+} {5};
+
+#action {~{(?:树|石|木|竹)+}\e[%1{;1|}m%*\e[2;37;0m%*{(?:树|石|木|竹)+}\e[%2{;1|}m%*\e[2;37;0m%*{(?:树|石|木|竹)+}\e[%3{;1|}m%*\e[2;37;0m%*$} {
+  
+    #nop #show  <123>%1  --  <124>%2  -- <125>%3;
+
+    #if {$parsed_top == 0} {
+        #if {"%1" == "5"} {
+            #if {$retry == 0 } { #list {list_paths} {add} {nw};} {#list {list_paths_retry} {add} {nw}};
+        };
+        #if {"%2" == "5"} {
+            #if {$retry == 0 } { #list {list_paths} {add} {n};} {#list {list_paths_retry} {add} {n}};
+        };
+
+        #if {"%3" == "5"} {
+            #if {$retry == 0 } { #list {list_paths} {add} {ne};} {#list {list_paths_retry} {add} {ne}};
+        };
+
+        #var parsed_top {1};
+        
+    } {
+
+        #if {"%1" == "5"} {
+            #if {$retry == 0 } { #list {list_paths} {add} {sw};} {#list {list_paths_retry} {add} {sw}};
+        };
+        #if {"%2" == "5"} {
+            #if {$retry == 0 } { #list {list_paths} {add} {s};} {#list {list_paths_retry} {add} {s}};
+        };
+
+        #if {"%3" == "5"} {
+            #if {$retry == 0 } { #list {list_paths} {add} {se};} {#list {list_paths_retry} {add} {se}};
+        };        
+
+        #nop  需要尝试走一个;
+        
+        
+        #nop #foreach {$list_paths} {item} {#show $item};
+        
+
+        #if {$retry == 1} {
+            #local idx {};
+            #nop #foreach {$list_paths_retry[]} {idx} {#show $list_paths_retry[idx]};
+            #nop okLog $list_paths_retry;
+            #list {dl} {clear};
+
+            #loop 1 &list_paths[] idx {
+                #local idx2 {0};
+                #list {list_paths_retry} {find}  {$list_paths[$idx]} idx2;
+                #nop #show $idx2,$idx,$list_paths[$idx];
+                #if {$idx2 == 0 } {
+                    #list {dl} {add} $list_paths[$idx];
+                };
+
+
+            };
+
+            #nop okLog <169> $dl;
+
+            #loop 1 &dl[] idx {
+
+                #local idx2 {0};
+            
+                #list {list_paths} {find} {$dl[$idx]} idx2;
+                #nop #show <169> $idx2 $dl[$idx];
+            
+                #if {$idx2 > 0} {
+                   #list {list_paths} {delete} {$idx2};
+                };
+            };
+            #delay 1 {
+                #local cmd {};
+                #var {cmd}  $list_paths[1];
+                #nop okLog <139> -->goto $cmd;
+                #send  $cmd;
+                #list {list_paths} {delete} 1;
+            };
+
+        } {
+            #nop 走一步试试;
+            
+            #local cmd {};
+            #var {cmd}  $list_paths[1];
+            #nop okLog <139> -->goto $cmd;
+            #send  $cmd;
+            #list {list_paths} {delete} 1;
+            
+        };
+
+       #nop  okLog <169> $list_paths;
+
+    }
+
+   
+};
+
+
+#action {~{(?:树|石|木|竹)+}\e[%1{;1|}m%*\e[2;37;0m{(?:树|石|木|竹)+}\e[%2{;1|}m%*\e[2;37;0m%*$} {
+    #nop #show  <123>%1       --     <131>%2 ;
+
+    #if {"%1" == "5"} {
+        #if {$retry == 0 } { #list {list_paths} {add} {w};} {#list {list_paths_retry} {add} {w}};
+    };
+    #if {"%2" == "5"} {
+        #if {$retry == 0 } { #list {list_paths} {add} {e};} {#list {list_paths_retry} {add} {e}};
+    };
+
+};
+
+#var npc {};
+
+#action {^%*大 恶%*(%1)%*$} {
+
+    #format npc {%l} {%1};
+    
+    okLog <123> $npc;
+
+    #nop #alias {pfm.do} {jiali max;perform hand.fuxue;};
+    #send kill $npc;
+    xtt.Tick {zhandou_timer} {
+        fight.perform;
+    } 2
+};
+
+
+#action {^%*你退出了破阵任务。$} {
+    jiali 0;
+    unset ForcedAct;
+    #untick zhandou_timer;
+};
+
+#action {^你的眼前一黑，接著什么也不知道了....%*\n你退出了[破阵任务副本]。%*$} {
+    jiali 0;
+    #untick zhandou_timer;
+    #alias {finish_job} {ask lu about 破阵失败};
+    task.Update 破阵 失败;
+    okLog <131>破阵失败了，没打过!
+};
+
+
+#action {^%*慢慢地你终于又有了知觉....%*$} {
+    reload;
+    wear mine;
+    unset ForcedAct;
+    map.area.check;
+    
+};
+
+
+
+
+#action {^%*道：想不到我最终还是失败了！哎！%*$} {
+     #UNTICKER {zhandou_timer};
+     #send s;
+     #alias {finish_job} {ask lu about 破阵奖励};
+     
+};
+
+
+
+#action {^这里虽然一片宁静气氛，鸟语花香，但也透出着暗藏的杀机。%*$} {
+    #var char.HPSummarize.Echo {从不};
+    #list {dl} {clear};
+    #list {list_paths} {clear};
+    #list {list_paths_retry} {clear};
+    #var parsed_top {0};
+    #var retry {0};
+
+    #var fight.currentJob {破阵};
+    #delay 2 {look};
+}
+
+#action {^赶走冒充桃花岛的恶人之后，你可以回去向陆庄主复命了。$} {
+    look;
+    #var char.HPSummarize.Echo {自动};
+    task.Update 破阵 完成;
+};
+
+
+#action {^%*破阵失败！这里的真相恐怕永远被掩盖。%*$} {
+    #alias {finish_job} {ask lu about 破阵失败};
+
+    task.Update 破阵 失败;
+};
+
+
+
+
+
+
+

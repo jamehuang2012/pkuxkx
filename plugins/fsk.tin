@@ -1,0 +1,343 @@
+#nop 样板模块;
+
+/*
+加载模块用 load-module fsk 命令。
+如果是在命令行输入，可以用短名称 LM fsk 也是一样的效果。代码中建议用长名称。
+对于纯模块而言，也可以在加载模块时提供参数：
+
+    load-module fsk     { {foo}{value1} {bar}{value2} }
+
+参数会传送给 fsk[config] 变量，供模块使用。
+*/
+
+
+
+#nop 模块元信息描述。;
+#nop 如果不提供这个变量，则称为「弱模块」。;
+#nop 如果提供了这个变量，并设计了 fsk.Run 别名，则称为「纯模块」。纯模块会有更多功能。;
+#nop 模块加载器会为纯模块自动生成 fsk.Start 和 fsk.Stop 两个方法。;
+#var fsk[META] {
+    {NAME}      {满技能模块}
+    {DESC}      {本模块用来自动联系，领悟，修炼。}
+    {AUTHOR}    {tintin++群文件，夜逍遥修改}
+    {NOTE}      {Free to Use}
+    {CONFIG}    {
+    
+    }
+};
+
+#nop 纯模块允许有一个 Init 函数，会在模块加载后自动调用。;
+#func {fsk.Init} {
+    #nop load-module 时提供的参数最终会保存到 $fsk[config] 变量里，供插件使用。;
+    #var fsk[config];
+    okLog fsk 初始化中…;
+ 
+   
+    #nop Init 函数必须返回 true 以表示模块成功初始化。;
+    #nop 如果返回别的值，则模块加载将会失败，已加载的部分也会被卸载。;
+    #return true;
+};
+
+#nop 纯模块加载后默认处于禁用状态，必须调用 fsk.Start 后才会开始运行。;
+#nop fsk.Start 方法会调用一次 fsk.Run 方法，用户可以在这里驱动模块事件循环;
+#alias {fsk.Run} {
+    #nop xxxLog 可以用来输出日志。;
+    #nop 系统预定义的日志有 infoLog errLog okLog warnLog dbgLog mudLog;
+    #nop 每种不同的 Log 文件会存放在单独的文件中。;
+    #nop 你也可以自定义自己的日志，比如叫 myjobLog 也是可以的，会自动生成 myjob.log 文件。;
+    #nop okLog Hello, I'm a pure PaoTin++ module, My name is fsk.;
+
+    #nop xtt.Tick 类似于 #tick，但是会立即运行一次定时器。;
+    #nop xtt.Tick {fsk.timer} {fsk.Test} 10;
+};
+
+#nop 纯模块也可以通过 fsk.Stop 来停止运行。停止运行的纯模块就像是尚未加载一样，不会对系统其它部分产生任何影响。;
+#nop 你也可以用 fsk.Start 来再次运行本模块，系统会继续之前 Stop 时保存的状态，包括变量和触发都不会丢失。;
+#alias {fsk.Pause} {
+    #untick fsk;
+    okLog fsk 暂停运行。;
+};
+
+
+
+#alias {fsk.stop} {
+    #untick fsk;
+};
+
+
+#var END {{|ID=fullskill}$};
+
+#var fsk-skills {force;blade;parry;dodge;dagger;throwing;strike;leg;claw;hand;hammer;sword;staff;finger};;
+#var skills-compare {
+    {force} {基本内功}
+    {blade} {基本刀法}
+    {parry} {基本招架}
+    {dodge} {基本轻功}
+    {dagger} {基本匕法}
+    {throwing} {基本暗器}
+    {strike} {基本掌法}
+    {leg}  {基本腿法}
+    {claw} {基本爪法}
+    {hand} {基本手法}
+    {hammer} {基本锤法}
+    {sword} {基本剑法}
+    {staff} {基本杖法}
+    {finger} {基本指法}
+};
+
+#var {fsk-retry}    {2};
+
+#var {fsk-lw-times} {1};
+#var {fsk-lx-times} {1};    
+#var {fsk-xl-first} {0};
+
+#alias fsk.skill.check {
+    #var {fsk-lx-skillslist} {};
+    #list {fsk-lx-skillslist} create {};
+    #var {fsk-lw-skillslist} {};
+    #list {fsk-lw-skillslist} create {};
+    
+    #foreach {$fsk-skills} fsk-skill-code {
+        #var fsk-skill-CHname $skills-compare[$fsk-skill-code];             #nop 基本技能中文名称;
+        #var fsk-skill-level $char[Skills][$fsk-skill-CHname][level];       #nop 基本技能等级;
+        #var fsk-skill-lvl @math.Floor{$fsk-skill-level};                   #nop 基本技能整数等级;
+        #var fsk-skill-jifa $char[Skills][$fsk-skill-CHname][jifa-to];      #nop 激发技能中文名称;
+        #var fsk-skill-jifa-level $char[Skills][$fsk-skill-jifa][level];    #nop 激发技能等级;
+        #var fsk-skill-jifa-lvl @math.Floor{$fsk-skill-jifa-level};         #nop 激发技能整数等级;
+        #var fsk-skill-jifa-code $char[Skills][$fsk-skill-jifa][code];      #nop 激发技能code;
+        #nop okLog $fsk-skill-CHname 的等级是 $fsk-skill-level 激发的技能是$fsk-skill-jifa $fsk-skill-jifa-code 等级是 $fsk-skill-jifa-level;
+        #if {$fsk-skill-level >= @char.SkillLimit{$fsk-skill-CHname}} {
+            okLog 检查到{$fsk-skill-CHname}的等级已达到上限;
+        };
+        #else {
+            okLog $fsk-skill-CHname 的等级是 $fsk-skill-lvl， $fsk-skill-jifa 的等级是 $fsk-skill-jifa-lvl;
+            #if {$fsk-skill-lvl > $fsk-skill-jifa-lvl} {
+                #if {"$fsk-skill-CHname" == "基本内功"} {
+                    #if {$char[Skills][$fsk-skill-jifa][limit] > $fsk-skill-jifa-lvl} {
+                        #if {$char[HP][潜能] < 10000} {
+                            okLog 特殊内功小于最大等级，需要修炼,但是没潜能了;
+                            #var {fsk-xl-first} {0};
+                        } {
+                            okLog 特殊内功小于最大等级，需要修炼;
+                            #var {fsk-xl-first} {1};
+                        }
+                        
+                    } {
+                        #var {fsk-xl-first} {0};
+                        okLog 特殊内功不能练习，跳过;
+                    };
+
+                   
+                };
+                #elseif {"$fsk-skill-CHname" == "基本招架" && "$char[Skills][基本招架][jifa-to]" != "马屁神功"} {
+
+                    okLog 基本招架激发技能不做判定，跳过;
+                };
+                #elseif {"$char[Skills][$fsk-skill-CHname][name]" != "$fsk-skill-CHname" } {
+                    okLog 没在系统中找到，跳过;
+                };
+                #else {
+                    #list fsk-lx-skillslist find {$fsk-skill-code} skillslist-lx-findindex;
+                    #if {$skillslist-lx-findindex == 0} {
+                        #list {fsk-lx-skillslist} add $fsk-skill-code;
+                        okLog 检查到{$fsk-skill-code}可以练习，已加入可练习技能列表;
+                    };
+                }
+            };
+            #elseif {$fsk-skill-lvl <= $fsk-skill-jifa-lvl} {
+                #if {"$char[Skills][$fsk-skill-CHname][name]" != "$fsk-skill-CHname" } {
+                    okLog 没在系统中找到，跳过;
+                };
+                #else {
+                    #list fsk-lw-skillslist find {$fsk-skill-code} skillslist-lw-findindex;
+                    #if {$skillslist-lw-findindex == 0} {
+                        #list {fsk-lw-skillslist} add $fsk-skill-code;
+                        okLog 检查到{$fsk-skill-code}可以领悟，已加入可领悟技能列表;
+                    };
+                }
+            
+            };
+        };
+    };
+    okLog 可领悟的技能为$fsk-lw-skillslist，可练习的技能为$fsk-lx-skillslist;
+
+    #if {&fsk-lw-skillslist[] == 0 && &fsk-lx-skillslist[] == 0} {
+        #nop 没啥可以做的了，告诉任务管理器，下一个任务;
+    }
+};
+
+#alias fsk.lw       {
+    #if { @char.IsBusy{} } { #return; };
+    #if { $char[HP][食物] < 100 } {
+        eat $char[favorite][food];
+    };
+    #if { $char[HP][饮水] < 100 } {
+        drink;
+    };
+    #if { $char[HP][精神百分比] < 20 && &fsk-lw-skillslist[] >= &fsk-lx-skillslist[]} {
+        yun regenerate;
+    };
+    #if {&fsk-lw-skillslist[] == 0} {
+        okLog 无可领悟的技能;
+        #if {&fsk-lx-skillslist[] == 0}
+        {
+            fsk.stop;
+            #nop 产生task 事件;
+            #var gPrevTask {满技能};
+            event.Emit {task/ExitTask};
+        } {
+            fsk.lx;
+        };
+       
+        #return;
+    };
+    lingwu $fsk-lw-skillslist[1];                                           #nop 执行领悟;    
+    skbrief $fsk-lw-skillslist[1];
+    #var lw-skill-CHname $skills-compare[$fsk-lw-skillslist[1]];             #nop 基本技能中文名称;
+    okLog $lw-skill-CHname 已经修炼到 @char.SkillLevel{$lw-skill-CHname} 技能上限为 @char.SkillLimit{$lw-skill-CHname};
+};
+
+#alias fsk.lx       {
+    #if { @char.IsBusy{} } { #return; };
+    #if { $char[HP][食物] < 100 } {
+        eat $char[favorite][food];
+    };
+    #if { $char[HP][饮水] < 100 } {
+        drink;
+    };
+
+    #if {"$char[Skills][基本招架][jifa-to]" == "马屁神功" && "$skills-compare[$fsk-lx-skillslist[1]]" == "基本招架"} {
+        #if { $char[HP][精神百分比] < 20} {
+            yun regenerate;
+        };     
+    };
+
+    #if {&fsk-lx-skillslist[] == 0} {
+        okLog 无可练习的技能;
+        #if {&fsk-lw-skillslist[] == 0}
+        {
+            fsk.stop;
+            #nop 产生task 事件;
+            #var gPrevTask {满技能};
+            event.Emit {task/ExitTask};
+        } {
+            fsk.lw;
+        };
+        
+        #return;
+    };
+    #if { $char[HP][气血百分比] < 20 && &fsk-lw-skillslist[] < &fsk-lx-skillslist[]} {
+        yun recover;
+    };
+    lian $fsk-lx-skillslist[1] 30;                                           #nop 执行练习;
+    #var lx-skill-CHname $skills-compare[$fsk-lx-skillslist[1]];             #nop 基本技能中文名称;
+    #var lx-skill-jifa $char[Skills][$lx-skill-CHname][jifa-to];             #nop 激发技能中文名称;
+    #var lx-skill-jifa-code $char[Skills][$lx-skill-jifa][code];             #nop 激发技能code;
+    skbrief $lx-skill-jifa-code;
+    okLog $lx-skill-jifa 已经修炼到 @char.SkillLevel{$lx-skill-jifa} 技能上限为 @char.SkillLimit{$lx-skill-jifa};
+};
+
+#alias {fsk.lx.retry} {
+    #math {fsk-retry} {${fsk-retry} - 1};
+    #if { ${fsk-retry} <= 0 } {
+        fsk.do;
+        #var {fsk-retry}    {2};
+    };
+};
+
+
+
+#alias {fsk.do} {
+    #if {$char[HP][精神百分比] < 8 && $char[HP][内力百分比] < 3} {
+        okLog {{$char[HP][精神百分比] < 8} && {$char[HP][内力百分比] < 3} 气血百分比是 $char[HP][气血百分比]};
+        #if {$char[HP][气血百分比] < 16} {
+            okLog 睡觉;
+            sk;sleep;
+            #return;
+        };
+        #if {&fsk-lx-skillslist[] == 0} {
+            okLog 睡觉;
+            sk;sleep;
+            #return;
+        };
+    };
+
+    #if {$char[HP][内力百分比] == 0 && "$skills-compare[$fsk-lx-skillslist[1]]" == "基本招架"} {
+        okLog 睡觉;
+        sk;sleep;
+        #return;
+    };
+    
+    #if {$fsk-xl-first > 0} {
+        #if { @char.IsBusy{} } {
+            #return;
+        };
+
+        skbrief $char[Skills][$char[Skills][基本内功][jifa-to]][code];
+        #var xl-skill-CHname $char[Skills][$char[Skills][基本内功][jifa-to]][name];             #nop 基本技能中文名称;
+        okLog $xl-skill-CHname 已经修炼到 @char.SkillLevel{$xl-skill-CHname} 技能上限为 @char.SkillLimit{$xl-skill-CHname};
+
+        xiulian $char[Skills][$char[Skills][基本内功][jifa-to]][code];
+        #return;
+    };
+
+    #if {$char[HP][精神百分比] < 10} {
+        okLog 切换为练习;
+        fsk.lx;
+        #return;
+    };
+    #if {$char[HP][气血百分比] < 10} {
+        okLog 切换为领悟;
+        fsk.lw;
+        #return;
+    };
+    #else {
+        fsk.lw;
+    };
+};
+
+#alias {fsk.run} {
+    #tick fsk {fsk.do} 0.5;
+};
+#nop 运行fsk，设定一个名为fsk的tick;
+
+#action {^你往床上一躺，开始睡觉。$END}       {#untick fsk};
+#action {^你一觉醒来，精神抖擞地活动了几下手脚。$END}       {dazuo max};
+#action {^你运功完毕，深深吸了口气，站了起来。$END}       {fsk.run};
+#action {^你只觉神元归一，全身精力弥漫，无以复加，忍不住长啸一声，徐徐站了起来。$END} {fsk.run};
+
+#action {^由于缺乏实战经验，你无法领会更高深的武功。$END}                 {fsk.skill.check};
+#action {^你需要提高基本功，不然练得再多也没有用。$END}                 {sk;sync.Wait {fsk.skill.check};fsk.do};
+#action {^你的基本功夫比你的高级功夫还高！$END}                         {fsk.skill.check};
+#action {^你的基本%*的级别还没有%*的级别高，不能通过练习来提高了。$END} {fsk.skill.check};
+
+#action {^你要装备 %* 类武器才能练习}   {uw all; wi %1; fsk.lx.retry};
+#action {^你必须空手才能练习}           {uw all};
+#action {^只有空手才能练习}           {uw all};
+
+#action {^由于缺乏实战经验，你无法领会更高深的武功。$} {#var {fsk-xl-first} {0};fsk.skill.check};
+#action {^你还没学过这项技能吧？最好先去请教别人。$}             {fsk.skill.check};
+#action {^你只能练习用 enable 指定的特殊技能。$}                 {fsk.skill.check};
+#action {^你已经达到你的技能等级极限！$}                             {fsk.skill.check};
+#action {^特殊内功无法练习，你可以通过(learn)或者(xiulian)来提高。$} {fsk.skill.check};
+#action {^乾坤大挪移心法只能用学习(learn)或读书(study)来增加熟练度。$}  {
+    #list fsk-lx-skillslist find {parry} skillslist-lx-findindex;
+    #list fsk-lx-skillslist delete $skillslist-lx-findindex;
+};
+
+
+#action {^你的潜能必须大于%*才能修炼。$} {hp;#var {fsk-xl-first} {0};fsk.skill.check};
+
+#action {~^%*你的「%1」进步了！%*$END} {questLog $user[name] %0;sync.Wait {fsk.skill.check}};
+
+#action {^你从玄幻之境回过神来，顿觉内功修为增进不小。$E} {};
+#action {^你在静心钻研乾坤大挪移的奥秘。$E} {
+    #math time-between { @time.Second{} - $test-time2 };
+    skbrief $char[Skills][乾坤大挪移][code];
+    #local level @char.SkillLevel{乾坤大挪移};
+    okLog 乾坤大挪移已经修炼到 @char.SkillLevel{乾坤大挪移} 技能上限为 @char.SkillLimit{乾坤大挪移} 花费时间 $time-between;
+    busy.Wait {lian parry 50;#local test-time2 @time.Second{}};
+    #line oneshot {#act {^你现在正忙着呢。} {busy.Wait {lian parry 50}}};
+};
+
+#action {^你还没有领悟到辟邪剑法的真谛，如何练习？$} {fsk.skill.check};
